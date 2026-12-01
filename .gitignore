@@ -1,0 +1,18 @@
+# Se ignora todo y solo se publica lo que aparece con "!"
+/*
+!/.gitignore
+!/index.html
+!/style.css
+!/config.js
+!/app.js
+!/course.js
+!/media.js
+!/assets/
+# Archivos privados, aunque estén dentro de assets/
+*.sql
+*.csv
+*.zip
+*.json
+*.mp4
+*.webm
+*.mp3

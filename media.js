@@ -1,0 +1,108 @@
+// Reproductores y fuentes de almacenamiento. Para agregar una fuente: SOURCES. Un formato: PLAYERS.
+const Media = (() => {
+ const active = new Set();
+ const https = s => { const u = new URL(s); if (u.protocol !== 'https:') throw new Error('Solo se admiten enlaces HTTPS.'); return u.href };
+ const driveId = s => { const id = String(s).match(/(?:\/d\/|[?&]id=)([\w-]+)/)?.[1] || String(s); if (!/^[\w-]+$/.test(id)) throw new Error('ID de Drive inválido'); return id };
+
+ // ref = {provider, location, assetId | resourceId, track?}
+ const SOURCES = {
+  async supabase(ref) { const { data, error } = await db.storage.from('eros-private').createSignedUrl(ref.location, 4 * 3600); if (error) throw error; return { url: https(data.signedUrl) } },
+  async r2(ref) {
+   if (/^https:\/\//i.test(ref.location)) return { url: https(ref.location) };
+   const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track } });
+   if (error || !data?.url) throw new Error('No se pudo abrir el archivo de Cloudflare R2.'); return { url: https(data.url) };
+  },
+  async https(ref) { return { url: https(ref.location) } },
+  async drive(ref) { const id = driveId(ref.location); return { url: `https://drive.google.com/file/d/${id}/preview`, page: `https://drive.google.com/file/d/${id}/view`, embed: true } }
+ };
+ function resolve(ref) { const s = SOURCES[ref.provider]; if (!s) return Promise.reject(new Error('Fuente no soportada: ' + ref.provider)); return s(ref) }
+
+ const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+ const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
+ const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
+ const srtToVtt = s => { s = s.replace(/^\uFEFF/, '').replace(/\r/g, ''); return s.startsWith('WEBVTT') ? s : 'WEBVTT\n\n' + s.replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2') };
+
+ // Los subtítulos se descargan y se entregan como blob: así el video no necesita crossorigin.
+ async function addTracks(el, asset, entry) {
+  for (const [i, t] of (asset.tracks || []).entries()) {
+   try {
+    const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i });
+    const res = await fetch(url); if (!res.ok) throw new Error(res.status);
+    const blob = URL.createObjectURL(new Blob([srtToVtt(await res.text())], { type: 'text/vtt' }));
+    if (entry.dead) { URL.revokeObjectURL(blob); return }
+    entry.blobs.push(blob);
+    const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });
+    el.append(tr); if (t.lang === 'es') tr.track.mode = 'showing';
+   } catch (e) { console.warn('Subtítulo no disponible', t.location, e); entry.note.textContent = 'Algunos subtítulos no se pudieron cargar.' }
+  }
+ }
+
+ function timed(tag) {
+  return async ({ box, asset, url, opts, entry, ref }) => {
+   const el = make(tag, { controls: true, preload: 'metadata' });
+   if (tag === 'video') { el.playsInline = true; if (opts.poster) el.poster = opts.poster }
+   let resumeAt = opts.start || 0, saved = Math.floor(resumeAt), retries = 0;
+   const save = force => { if (!opts.onPosition || el.readyState < 1) return; const t = el.ended ? 0 : Math.floor(el.currentTime); if (t !== saved && (force || Math.abs(t - saved) >= 15)) { saved = t; opts.onPosition(t) } };
+   el.addEventListener('loadedmetadata', () => { if (resumeAt > 0 && resumeAt < el.duration - 3) el.currentTime = resumeAt });
+   el.addEventListener('timeupdate', () => save(false));
+   el.addEventListener('pause', () => save(true));
+   // Un enlace firmado puede vencer: se pide otro y se continúa donde iba.
+   el.addEventListener('error', async () => {
+    if (entry.dead) return;
+    if (retries++ >= 1) { entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
+    resumeAt = el.currentTime || resumeAt;
+    try { el.src = (await resolve(ref)).url; el.load() } catch (e) { entry.note.textContent = e.message }
+   });
+   el.src = url;
+   const speed = make('select', { ariaLabel: 'Velocidad' });
+   [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
+   speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
+   const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
+   box.append(el, bar); entry.el = el; entry.flush = () => save(true);
+   if (tag === 'video') addTracks(el, asset, entry);
+  };
+ }
+
+ const PLAYERS = {
+  video: timed('video'),
+  audio: timed('audio'),
+  image: ({ box, asset, url, opts }) => box.append(make('img', { src: url, alt: asset.alt || opts.title || '', loading: 'lazy' })),
+  // SVG / GIF / WebP animados como imagen (sin ejecutar scripts); MP4 / WebM como bucle sin sonido.
+  animation: ({ box, asset, url, opts, entry }) => {
+   if (!/\.(mp4|webm)$/i.test(asset.location.split('?')[0])) return PLAYERS.image({ box, asset, url, opts });
+   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const v = make('video', { muted: true, loop: true, playsInline: true, controls: true, autoplay: !still, src: url });
+   v.setAttribute('aria-label', asset.alt || opts.title || 'Animación'); v.dataset.loop = '1'; box.append(v); entry.el = v;
+  },
+  document: ({ box, url, opts }) => box.append(frame(url, opts.title || 'Documento'), link(url, 'Abrir en otra pestaña')),
+  link: ({ box, url }) => box.append(link(url, 'Abrir recurso'))
+ };
+
+ async function mount(host, asset, opts = {}) {
+  const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false }; active.add(entry);
+  const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
+  try {
+   const src = await resolve(ref);
+   if (entry.dead) return;
+   const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
+   if (src.embed) {
+    box.append(frame(src.url, opts.title || 'Contenido de Drive'), link(src.page, 'Abrir en Google Drive'));
+    if (asset.kind === 'video') entry.note.textContent = 'Subtítulos: botón CC del reproductor de Drive. Requiere sesión de Google con acceso.';
+   } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
+   if (!entry.dead) host.replaceChildren(box, entry.note);
+  } catch (e) { if (!entry.dead) host.textContent = e.message }
+ }
+
+ // Guarda posición, detiene y libera todo lo que esté dentro de root.
+ function release(root) {
+  for (const e of [...active]) if (root.contains(e.host)) {
+   e.flush?.(); e.dead = true; active.delete(e);
+   if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
+   e.blobs.forEach(URL.revokeObjectURL);
+  }
+ }
+ document.addEventListener('play', e => { if (e.target.dataset?.loop) return; document.querySelectorAll('video,audio').forEach(m => { if (m !== e.target && !m.dataset.loop) m.pause() }) }, true);
+ const flush = () => active.forEach(e => e.flush?.());
+ addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush() });
+ return { mount, release, resolve };
+})();
