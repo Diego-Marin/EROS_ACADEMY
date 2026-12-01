@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "autoIncludeUnlisted": false,
+  "hiddenCourses": [],
+  "areas": [
+    {
+      "id": "atraccion",
+      "title": "Atracción y seducción",
+      "desc": "Atracción, coqueteo y lenguaje corporal.",
+      "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+      "cover": "assets/stages/03.svg",
+      "topics": [
+        {
+          "title": "Mentalidad y confianza",
+          "slug": "autoestima-y-autoconocimiento",
+          "aliases": [
+            "autoestima-y-autoconocimiento",
+            "confianza-y-presencia",
+            "gestion-del-rechazo",
+            "autonomia-emocional"
+          ],
+          "topics": [
+            "Identidad",
+            "valores",
+            "diálogo interior",
+            "Seguridad",
+            "postura",
+            "expresión personal",
+            "Resiliencia",
+            "miedo al juicio",
+            "tolerancia a la incertidumbre",
+            "Hábitos",
+            "vida propia",
+            "límites"
+          ],
+          "cover": "assets/topics/autoestima-y-autoconocimiento.svg"
+        },
+        {
+          "title": "Conocer mujeres",
+          "slug": "ampliar-el-circulo-social",
+          "aliases": [
+            "ampliar-el-circulo-social",
+            "primer-acercamiento",
+            "iniciar-conversaciones",
+            "conocer-personas-en-linea"
+          ],
+          "topics": [
+            "Amistades",
+            "espacios sociales",
+            "actividades",
+            "Contexto",
+            "presentación",
+            "respeto del espacio",
+            "Preguntas abiertas",
+            "temas comunes",
+            "Perfil auténtico",
+            "seguridad",
+            "expectativas"
+          ],
+          "cover": "assets/topics/ampliar-el-circulo-social.svg"
+        },
+        {
+          "title": "Atracción y coqueteo",
+          "slug": "fundamentos-de-la-atraccion",
+          "aliases": [
+            "fundamentos-de-la-atraccion",
+            "lenguaje-corporal",
+            "el-arte-del-coqueteo",
+            "expresar-interes-y-aceptar-limites"
+          ],
+          "topics": [
+            "Preferencias individuales",
+            "compatibilidad",
+            "reciprocidad",
+            "Comunicación no verbal",
+            "contexto",
+            "señales ambiguas",
+            "Humor",
+            "espontaneidad",
+            "interés mutuo",
+            "Claridad",
+            "consentimiento",
+            "rechazo"
+          ],
+          "cover": "assets/topics/fundamentos-de-la-atraccion.svg"
+        },
+        {
+          "title": "Conversación y conexión",
+          "slug": "conversaciones-naturales",
+          "aliases": [
+            "conversaciones-naturales",
+            "comunicacion-digital"
+          ],
+          "topics": [
+            "Escucha",
+            "preguntas",
+            "intercambio",
+            "Mensajes",
+            "expectativas",
+            "reciprocidad"
+          ],
+          "cover": "assets/topics/conversaciones-naturales.svg"
+        },
+        {
+          "title": "Citas y romance",
+          "slug": "la-primera-cita",
+          "aliases": [
+            "la-primera-cita",
+            "romanticismo-cotidiano",
+            "de-la-cita-a-la-conexion",
+            "compatibilidad-en-las-citas"
+          ],
+          "topics": [
+            "Invitación",
+            "planificación",
+            "comodidad",
+            "Detalles",
+            "atención",
+            "afecto",
+            "Interés mutuo",
+            "expectativas",
+            "comunicación",
+            "Valores",
+            "ritmos",
+            "decisiones"
+          ],
+          "cover": "assets/topics/la-primera-cita.svg"
+        }
+      ]
+    },
+    {
+      "id": "psicologia",
+      "title": "Comprender a las mujeres",
+      "desc": "Perspectiva femenina, conexión emocional, intimidad y deseo.",
+      "icon": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+      "cover": "assets/stages/05.svg",
+      "topics": [
+        {
+          "title": "Perspectiva femenina y límites",
+          "slug": "individualidad-y-perspectiva-femenina",
+          "aliases": [
+            "individualidad-y-perspectiva-femenina",
+            "necesidades-y-limites"
+          ],
+          "topics": [
+            "Diversidad de experiencias",
+            "evitar estereotipos",
+            "Escucha",
+            "autonomía",
+            "preferencias"
+          ],
+          "cover": "assets/topics/individualidad-y-perspectiva-femenina.svg"
+        },
+        {
+          "title": "Inteligencia y conexión emocional",
+          "slug": "inteligencia-emocional",
+          "aliases": [
+            "inteligencia-emocional",
+            "conexion-emocional",
+            "comunicacion-asertiva"
+          ],
+          "topics": [
+            "Empatía",
+            "validación",
+            "regulación",
+            "Vulnerabilidad gradual",
+            "empatía",
+            "confianza",
+            "Necesidades",
+            "límites",
+            "desacuerdos"
+          ],
+          "cover": "assets/topics/inteligencia-emocional.svg"
+        },
+        {
+          "title": "Estilos de apego",
+          "slug": "estilos-de-apego",
+          "aliases": [
+            "estilos-de-apego",
+            "apego-y-seguridad-emocional"
+          ],
+          "topics": [
+            "Seguridad",
+            "ansiedad",
+            "evitación",
+            "Autonomía",
+            "confianza",
+            "vínculos"
+          ],
+          "cover": "assets/topics/estilos-de-apego.svg"
+        },
+        {
+          "title": "Relaciones conscientes",
+          "slug": "compatibilidad-y-eleccion-mutua",
+          "aliases": [
+            "compatibilidad-y-eleccion-mutua",
+            "conflictos-y-reparacion",
+            "relaciones-a-largo-plazo",
+            "cerrar-ciclos"
+          ],
+          "topics": [
+            "Valores",
+            "expectativas",
+            "proyectos",
+            "Escucha",
+            "acuerdos",
+            "responsabilidad",
+            "Deseo",
+            "intimidad",
+            "cambios vitales",
+            "Separaciones",
+            "duelo",
+            "límites"
+          ],
+          "cover": "assets/topics/compatibilidad-y-eleccion-mutua.svg"
+        },
+        {
+          "title": "Intimidad y deseo",
+          "slug": "deseo-y-respuesta-sexual",
+          "aliases": [
+            "deseo-y-respuesta-sexual",
+            "construir-intimidad",
+            "consentimiento-y-comunicacion-intima",
+            "comunicacion-durante-la-intimidad",
+            "salud-y-seguridad-sexual",
+            "higiene-y-prevencion-de-its"
+          ],
+          "topics": [
+            "Deseo espontáneo y responsivo",
+            "contexto",
+            "Confianza",
+            "cercanía",
+            "vulnerabilidad",
+            "Acuerdos",
+            "límites",
+            "cambios de opinión",
+            "Retroalimentación",
+            "preferencias",
+            "consentimiento",
+            "Protección",
+            "pruebas de ITS",
+            "anticoncepción",
+            "Barreras",
+            "cuidados",
+            "salud sexual"
+          ],
+          "cover": "assets/topics/deseo-y-respuesta-sexual.svg"
+        }
+      ]
+    },
+    {
+      "id": "placer",
+      "title": "El arte del placer",
+      "desc": "Tacto, anatomía, placer y bienestar compartido.",
+      "icon": "M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1-3a1.5 1.5 0 012.5-1L8 13",
+      "cover": "assets/stages/08.svg",
+      "topics": [
+        {
+          "title": "El arte del tacto",
+          "slug": "contacto-fisico-y-sensibilidad",
+          "aliases": [
+            "contacto-fisico-y-sensibilidad",
+            "masaje-y-bienestar"
+          ],
+          "topics": [
+            "Percepción sensorial",
+            "comodidad",
+            "límites",
+            "Relajación",
+            "cuidado",
+            "acuerdos"
+          ],
+          "cover": "assets/topics/contacto-fisico-y-sensibilidad.svg"
+        },
+        {
+          "title": "Anatomía y salud femenina",
+          "slug": "anatomia-femenina",
+          "aliases": [
+            "anatomia-femenina",
+            "salud-sexual-femenina"
+          ],
+          "topics": [
+            "Vulva",
+            "clítoris",
+            "vagina",
+            "variabilidad anatómica",
+            "Dolor",
+            "ciclo",
+            "bienestar",
+            "consulta profesional"
+          ],
+          "cover": "assets/topics/anatomia-femenina.svg"
+        },
+        {
+          "title": "Placer y orgasmo femenino",
+          "slug": "respuesta-sexual-femenina",
+          "aliases": [
+            "respuesta-sexual-femenina",
+            "autoexploracion-y-masturbacion-femenina"
+          ],
+          "topics": [
+            "Excitación",
+            "lubricación",
+            "orgasmo",
+            "Educación sexual",
+            "diversidad de preferencias"
+          ],
+          "cover": "assets/topics/respuesta-sexual-femenina.svg"
+        },
+        {
+          "title": "Sexo oral",
+          "slug": "fundamentos-del-sexo-oral",
+          "aliases": [
+            "fundamentos-del-sexo-oral",
+            "comunicacion-y-comodidad"
+          ],
+          "topics": [
+            "Anatomía",
+            "consentimiento",
+            "preferencias",
+            "Acuerdos",
+            "retroalimentación",
+            "límites"
+          ],
+          "cover": "assets/topics/fundamentos-del-sexo-oral.svg"
+        },
+        {
+          "title": "Posiciones sexuales",
+          "slug": "fundamentos-de-las-posiciones-sexuales",
+          "aliases": [
+            "fundamentos-de-las-posiciones-sexuales",
+            "adaptaciones-y-variaciones",
+            "intimidad-y-movimiento"
+          ],
+          "topics": [
+            "Comodidad",
+            "movilidad",
+            "comunicación",
+            "Ergonomía",
+            "necesidades individuales",
+            "Coordinación",
+            "pausas",
+            "bienestar"
+          ],
+          "cover": "assets/topics/fundamentos-de-las-posiciones-sexuales.svg"
+        }
+      ]
+    },
+    {
+      "id": "dominio",
+      "title": "Dominio sexual masculino",
+      "desc": "Control, rendimiento y salud sexual masculina.",
+      "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
+      "cover": "assets/stages/12.svg",
+      "topics": [
+        {
+          "title": "Control eyaculatorio",
+          "slug": "control-eyaculatorio",
+          "aliases": [
+            "control-eyaculatorio"
+          ],
+          "topics": [
+            "Respuesta sexual",
+            "opciones de tratamiento",
+            "expectativas"
+          ],
+          "cover": "assets/topics/control-eyaculatorio.svg"
+        },
+        {
+          "title": "Ansiedad de rendimiento",
+          "slug": "ansiedad-de-rendimiento",
+          "aliases": [
+            "ansiedad-de-rendimiento"
+          ],
+          "topics": [
+            "Atención",
+            "presión",
+            "comunicación"
+          ],
+          "cover": "assets/topics/ansiedad-de-rendimiento.svg"
+        },
+        {
+          "title": "Erección y suelo pélvico",
+          "slug": "ereccion-y-salud-masculina",
+          "aliases": [
+            "ereccion-y-salud-masculina",
+            "suelo-pelvico-y-bienestar"
+          ],
+          "topics": [
+            "Fisiología",
+            "hábitos",
+            "evaluación clínica",
+            "Anatomía",
+            "coordinación",
+            "orientación profesional"
+          ],
+          "cover": "assets/topics/ereccion-y-salud-masculina.svg"
+        },
+        {
+          "title": "Hábitos sexuales conscientes",
+          "slug": "habitos-sexuales-conscientes",
+          "aliases": [
+            "habitos-sexuales-conscientes"
+          ],
+          "topics": [
+            "Pornografía",
+            "compulsividad",
+            "autocuidado"
+          ],
+          "cover": "assets/topics/habitos-sexuales-conscientes.svg"
+        }
+      ]
+    }
+  ]
+}
