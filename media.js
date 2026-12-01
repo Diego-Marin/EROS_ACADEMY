@@ -20,29 +20,30 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
- const WEAK = new Set('a al ante con de del e el en la las lo los o para por que se si su sus u un una y'.split(' '));
- // Reparte el texto en líneas equilibradas, prefiere cortar tras puntuación y evita terminar la línea en artículos o preposiciones.
- const wrap = (t, max = 42) => {
-  const w = t.split(/\s+/).filter(Boolean), N = w.length, tot = w.join(' ').length;
-  if (tot <= max) return w.join(' ');
-  const n = Math.min(Math.ceil(tot / max), N), goal = tot / n, INF = 1e9;
-  const cost = (i, j) => { const L = w.slice(i, j).join(' ').length, last = w[j - 1]; let c = (L - goal) ** 2; if (L > max + 8) c += 1e4; if (j < N) c += /[,.;:?!…»”"]$/.test(last) ? -60 : WEAK.has(last.toLowerCase().replace(/[^a-záéíóúüñ]/g, '')) ? 150 : 0; return c };
-  const best = Array.from({ length: n + 1 }, () => Array(N + 1).fill(INF)), from = best.map(r => r.slice()); best[0][0] = 0;
-  for (let k = 1; k <= n; k++) for (let j = k; j <= N; j++) for (let i = k - 1; i < j; i++) if (best[k - 1][i] < INF) { const c = best[k - 1][i] + cost(i, j); if (c < best[k][j]) { best[k][j] = c; from[k][j] = i } }
-  const out = []; for (let k = n, j = N; k > 0; k--) { const i = from[k][j]; out.unshift(w.slice(i, j).join(' ')); j = i }
-  return out.join('\n');
- };
- const fmt = T => T.length > 1 && T.every(x => /^\s*[-–—]/.test(x)) ? T.join('\n') : wrap(T.join(' '));
- // Normaliza a VTT, parte las líneas largas y sube los subtítulos para que no queden pegados al borde.
+ // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
+ // Los tiempos internos se estiman proporcionalmente, sin modificar el archivo original.
+ const parseTime = t => { const a=t.replace(',','.').split(':').map(Number); return a.reduce((v,x)=>v*60+x,0)*1000 };
+ const stamp = n => { n=Math.max(0,Math.round(n)); return `${String(Math.floor(n/3600000)).padStart(2,'0')}:${String(Math.floor(n/60000)%60).padStart(2,'0')}:${String(Math.floor(n/1000)%60).padStart(2,'0')}.${String(n%1000).padStart(3,'0')}` };
  const srtToVtt = s => {
-  s = s.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2').replace(/^WEBVTT[^\n]*\n*/, '');
-  return 'WEBVTT\n\n' + s.trim().split(/\n{2,}/).map(b => { const L = b.split('\n'), i = L.findIndex(x => x.includes('-->')); if (i < 0) return b; const time = L[i].replace(/(-->\s*[\d:.]+).*/, '$1') + ' line:78% size:92% align:center'; return [...L.slice(0, i), time, fmt(L.slice(i + 1))].join('\n') }).join('\n\n') + '\n';
+  const cues=[];
+  for(const block of s.replace(/^\uFEFF/,'').replace(/\r/g,'').trim().split(/\n{2,}/)) {
+   const lines=block.split('\n'), i=lines.findIndex(x=>/^\s*[\d:.,]+\s*-->/.test(x)); if(i<0) continue;
+   const match=lines[i].match(/^\s*([\d:.,]+)\s*-->\s*([\d:.,]+)/); if(!match) continue;
+   const start=parseTime(match[1]), end=parseTime(match[2]); if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start) continue;
+   const plain=lines.slice(i+1).join(' ').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); if(!plain) continue;
+   const words=plain.split(' ').flatMap(w=>w.match(/.{1,34}/gu)||[]), rows=[]; let row='';
+   for(const w of words){ if(row && (row+' '+w).length>34){rows.push(row);row=''} row+=(row?' ':'')+w } if(row) rows.push(row);
+   const chunks=[]; for(let j=0;j<rows.length;j+=2) chunks.push(rows.slice(j,j+2).join('\n'));
+   const weights=chunks.map(x=>x.length), total=weights.reduce((a,b)=>a+b,0); let elapsed=0;
+   for(let j=0;j<chunks.length;j++){ const from=start+(end-start)*elapsed/total; elapsed+=weights[j]; const to=start+(end-start)*elapsed/total; if(Math.round(to)>Math.round(from)) cues.push(`${stamp(from)} --> ${stamp(to)} size:94% align:center\n${chunks[j]}`) }
+  }
+  return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
  const getTrack = async (asset, t, i) => { for (let n = 0; ; n++) { try { const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i }); const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.text() } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))) } } };
 
  // Los subtítulos se descargan y se entregan como blob: así el video no necesita crossorigin.
  async function addTracks(el, asset, entry) {
-  for (const [i, t] of (asset.tracks || []).entries()) {
+  await Promise.all((asset.tracks || []).map(async (t, i) => {
    try {
     const text = await getTrack(asset, t, i);
     const blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
@@ -51,13 +52,13 @@ const Media = (() => {
     const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });
     el.append(tr); if (t.lang === 'es') tr.track.mode = 'showing';
    } catch (e) { console.warn('Subtítulo no disponible', t.location, e); entry.note.textContent = 'Algunos subtítulos no se pudieron cargar.' }
-  }
+  }));
  }
 
  function timed(tag) {
   return async ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
-   if (tag === 'video') { el.playsInline = true; if (opts.poster) el.poster = opts.poster }
+   if (tag === 'video') { el.playsInline = true; el.setAttribute('controlslist','nofullscreen'); if (opts.poster) el.poster = opts.poster }
    let resumeAt = opts.start || 0, saved = Math.floor(resumeAt), retries = 0;
    const save = force => { if (!opts.onPosition || el.readyState < 1) return; const t = el.ended ? 0 : Math.floor(el.currentTime); if (t !== saved && (force || Math.abs(t - saved) >= 15)) { saved = t; opts.onPosition(t) } };
    el.addEventListener('loadedmetadata', () => { if (resumeAt > 0 && resumeAt < el.duration - 3) el.currentTime = resumeAt });
@@ -68,7 +69,7 @@ const Media = (() => {
     if (entry.dead) return;
     if (retries++ >= 1) { entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
     resumeAt = el.currentTime || resumeAt;
-    try { el.src = (await resolve(ref)).url; el.load() } catch (e) { entry.note.textContent = e.message }
+    try { const fresh=await resolve(ref); if(entry.dead)return; el.src = fresh.url; el.load() } catch (e) { entry.note.textContent = e.message }
    });
    el.src = url;
    const speed = make('select', { ariaLabel: 'Velocidad' });
@@ -76,6 +77,16 @@ const Media = (() => {
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    box.append(el, bar); entry.el = el; entry.flush = () => save(true);
+   if(tag==='video') {
+    const expand=make('button',{type:'button',className:'eros-expand',textContent:'Ampliar ⛶'});
+    const close=()=>{box.classList.remove('eros-theater');expand.textContent='Ampliar ⛶';expand.setAttribute('aria-expanded','false');document.removeEventListener('keydown',escape)};
+    const escape=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
+    expand.setAttribute('aria-expanded','false');expand.onclick=()=>{if(box.classList.contains('eros-theater')){close();return}box.classList.add('eros-theater');expand.textContent='Reducir ×';expand.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape)};
+    bar.append(expand);entry.close=close;
+    el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
+    el.addEventListener('playing',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
+    el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
+   }
    if (tag === 'video') addTracks(el, asset, entry);
   };
  }
@@ -98,6 +109,9 @@ const Media = (() => {
  async function mount(host, asset, opts = {}) {
   const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false }; active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
+  const open = async () => {
+  if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
+  host.textContent='Cargando…';
   try {
    const src = await resolve(ref);
    if (entry.dead) return;
@@ -107,13 +121,19 @@ const Media = (() => {
     if (asset.kind === 'video') entry.note.textContent = 'Subtítulos: botón CC del reproductor de Drive. Requiere sesión de Google con acceso.';
    } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
    if (!entry.dead) host.replaceChildren(box, entry.note);
-  } catch (e) { if (!entry.dead) host.textContent = e.message }
+  } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=open;host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
+  };
+  // Solo se solicitan firmas y metadatos de los videos cercanos al viewport.
+  if(asset.kind==='video'&&!asset.resource&&'IntersectionObserver' in window){
+   const load=make('button',{type:'button',className:'eros-load',textContent:'▶ Preparar video'}); load.onclick=open;host.replaceChildren(load);
+   entry.observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))open()},{rootMargin:'100px 0px'});entry.observer.observe(host);
+  }else await open();
  }
 
  // Guarda posición, detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.flush?.(); e.dead = true; active.delete(e);
+   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }

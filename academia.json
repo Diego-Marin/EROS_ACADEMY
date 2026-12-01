@@ -263,12 +263,12 @@
             "masaje-y-bienestar"
           ],
           "topics": [
-            "Percepción sensorial",
-            "comodidad",
-            "límites",
-            "Relajación",
-            "cuidado",
-            "acuerdos"
+            {
+              "title": "Técnicas",
+              "slug": "tecnicas-del-tacto",
+              "cover": "assets/topics/tecnicas-del-tacto.svg",
+              "topics": []
+            }
           ],
           "cover": "assets/topics/contacto-fisico-y-sensibilidad.svg"
         },

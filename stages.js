@@ -1,5 +1,5 @@
 // Motor de navegación. Edita academia.json, no este archivo.
-let STAGES = [], STUDY_PLAN = {}, TOPIC_ALIASES = {}, academy = null;
+let STAGES = [], STUDY_PLAN = {}, TOPIC_ALIASES = {}, academy = null, TOPIC_INDEX = {};
 const stageId = id => id;
 const validId = x => typeof x === 'string' && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x);
 const validSlug = x => typeof x === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x);
@@ -8,31 +8,38 @@ function configureAcademy(doc){
  if (!doc || doc.version!==1 || !Array.isArray(doc.areas) || !doc.areas.length) throw Error('academia.json: se requiere version 1 y areas.');
  if (doc.autoIncludeUnlisted!==undefined && typeof doc.autoIncludeUnlisted!=='boolean') throw Error('autoIncludeUnlisted debe ser true o false.');
  if (doc.hiddenCourses!==undefined && (!Array.isArray(doc.hiddenCourses)||!doc.hiddenCourses.every(validSlug))) throw Error('hiddenCourses debe ser una lista de slugs.');
- const ids=new Set(), slugs=new Set(), aliases=Object.create(null), plan=Object.create(null);
+ const ids=new Set(), aliases=Object.create(null), plan=Object.create(null), index=Object.create(null);
+ function node(t,id,parent=null){
+  if(!t||!validSlug(t.slug)||!nonempty(t.title))throw Error('Tema inválido en '+id);
+  if(t.aliases!==undefined&&(!Array.isArray(t.aliases)||!t.aliases.every(validSlug)))throw Error('aliases inválidos: '+t.slug);
+  if(t.topics!==undefined&&!Array.isArray(t.topics))throw Error('topics inválidos: '+t.slug);
+  for(const k of new Set([t.slug,...(t.aliases||[])])){if(aliases[k])throw Error('Slug/alias repetido: '+k);aliases[k]=[id,t.slug];}
+  const n={...t,area:id,parent,topics:[],children:[],cover:t.cover||`assets/topics/${t.slug}.svg`}; index[t.slug]=n;
+  for(const x of t.topics||[]){if(nonempty(x))n.topics.push(x);else if(x&&typeof x==='object'&&!Array.isArray(x))n.children.push(node(x,id,t.slug));else throw Error('topics inválidos: '+t.slug);}
+  return n;
+ }
  const stages=doc.areas.map((a,i)=>{
-  if(!a || !validId(a.id)||ids.has(a.id)||!nonempty(a.title)||!Array.isArray(a.topics))throw Error('Área inválida o repetida en posición '+(i+1));
-  ids.add(a.id); plan[a.id]=a.topics.map(t=>{
-   if(!t||!validSlug(t.slug)||slugs.has(t.slug)||!nonempty(t.title))throw Error('Tema inválido o slug repetido en '+a.title);
-   if(t.aliases!==undefined&&(!Array.isArray(t.aliases)||!t.aliases.every(validSlug)))throw Error('aliases inválidos: '+t.slug);
-   if(t.topics!==undefined&&(!Array.isArray(t.topics)||!t.topics.every(nonempty)))throw Error('topics inválidos: '+t.slug);
-   slugs.add(t.slug); for(const k of new Set([t.slug,...(t.aliases||[])])){if(aliases[k])throw Error('Slug/alias repetido: '+k);aliases[k]=[a.id,t.slug];}
-   return {...t,topics:t.topics||[],cover:t.cover||`assets/topics/${t.slug}.svg`};
-  }); return {...a,number:String(i+1).padStart(2,'0'),cover:a.cover||`assets/stages/${a.id}.svg`,icon:nonempty(a.icon)?a.icon:'M4 4h16v16H4z'};
+  if(!a||!validId(a.id)||ids.has(a.id)||!nonempty(a.title)||!Array.isArray(a.topics))throw Error('Área inválida o repetida en posición '+(i+1));
+  ids.add(a.id);plan[a.id]=a.topics.map(t=>node(t,a.id));return {...a,number:String(i+1).padStart(2,'0'),cover:a.cover||`assets/stages/${a.id}.svg`,icon:nonempty(a.icon)?a.icon:'M4 4h16v16H4z'};
  });
- STAGES=stages;STUDY_PLAN=plan;TOPIC_ALIASES=aliases;academy=doc;
+ STAGES=stages;STUDY_PLAN=plan;TOPIC_ALIASES=aliases;TOPIC_INDEX=index;academy=doc;
 }
 async function loadAcademy(){
  render();
  try{const r=await fetch('academia.json',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
-const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?(STUDY_PLAN[p[0]]||[]).find(t=>t.slug===p[1]):null;};
+const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
 const courseStageId = c => TOPIC_ALIASES[c.slug]?.[0] || stageId(c.category);
 const courseTitle = c => {const t=courseTopic(c);return t&&c.slug===t.slug?t.title:c.title;};
-const visibleCourse = c => !(academy?.hiddenCourses||[]).includes(c.slug) && (!!courseTopic(c)||academy?.autoIncludeUnlisted!==false);
+const visibleCourse = c => {const hidden=academy?.hiddenCourses||[];if(hidden.includes(c.slug))return false;let t=courseTopic(c);if(!t)return academy?.autoIncludeUnlisted===true;while(t){if(hidden.includes(t.slug))return false;t=TOPIC_INDEX[t.parent];}return true;};
 const stageOf = id => STAGES.find(s => s.id === stageId(id));
 const svgIcon = (d, s = 20) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${esc(d)}"/></svg>`;
-const topicRoute = p => { const m = /^tema\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([a-z0-9-]+)$/.exec(p); if (!m) return null; const pair=TOPIC_ALIASES[m[2]]; const id=stageId(pair?.[0] || m[1]); const topic=(STUDY_PLAN[id]||[]).find(t=>t.slug===(pair?.[1] || m[2])); return topic?{id,topic}:null; };
+const topicRoute = p => {const m=/^tema\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([a-z0-9-]+)$/.exec(p);if(!m)return null;const pair=TOPIC_ALIASES[m[2]],topic=pair&&TOPIC_INDEX[pair[1]];return topic&&topic.area===m[1]?{id:topic.area,topic}:null;};
+const topicPage = t => `tema/${t.area}/${t.slug}`;
+const parentPage = t => t.parent ? topicPage(TOPIC_INDEX[t.parent]) : 's'+t.area;
+const courseBackPage = c => {const t=courseTopic(c);return t?(t.children.length?topicPage(t):parentPage(t)):(stageOf(courseStageId(c))?'s'+courseStageId(c):'Inicio');};
+const courseBackTitle = c => {const t=courseTopic(c);return t?(t.children.length?t.title:t.parent?TOPIC_INDEX[t.parent].title:stageOf(t.area)?.title):stageOf(courseStageId(c))?.title||'El camino';};
 const isPage = p => !!topicRoute(p) || p === 'Inicio' || p === 'Progreso' || p === 'Camino' || (/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(p) && !!stageOf(p.slice(1)));
 
 const inStage = id => courses.filter(c => visibleCourse(c) && courseStageId(c) === stageId(id));
@@ -66,14 +73,18 @@ function homeHtml() {
  return `<section class="section home-recent"><h2>Cursos iniciados</h2>${rec.length ? `<div class="grid big">${courseCards('', rec)}</div>` : `<div class="empty home-empty"><p>Todavía no has iniciado ningún curso.</p><button class="secondary" data-page="Camino">Explorar el camino →</button></div>`}</section>`;
 }
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
-function stageHtml(id) {
- const s=stageOf(id); if(!s)return '<div class="empty">Etapa no encontrada.</div>';
- id=s.id; const cs=inStage(id), plan=STUDY_PLAN[id]||[], used=new Set();
- const entries=plan.filter(t=>!(academy.hiddenCourses||[]).includes(t.slug)).map(t=>{const c=cs.find(c=>!used.has(c.id)&&c.slug===t.slug)||cs.find(c=>!used.has(c.id)&&matchesTopic(c,t));if(c)used.add(c.id);return {title:t.title,cover:t.cover||c?.cover||`assets/topics/${t.slug}.svg`,action:c?`data-course="${esc(c.id)}"`:`data-page="tema/${id}/${esc(t.slug)}"`,progress:c?stats([c]):null};});
- cs.filter(c=>!used.has(c.id)).forEach(c=>entries.push({title:c.title,cover:coverOf(c),action:`data-course="${esc(c.id)}"`,progress:stats([c])}));
- return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${entries.map((e,i)=>visualCard({...e,number:String(i+1).padStart(2,'0')})).join('')}</div>`;
+const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
+function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
+function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
+function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:stats(descendantCourses(t))});}
+function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Etapa no encontrada.</div>';const plan=STUDY_PLAN[s.id]||[];
+ const extra=inStage(s.id).filter(c=>!courseTopic(c));
+ return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),number:String(plan.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
-function topicHtml(r){const s=stageOf(r.id),t=r.topic,c=inStage(r.id).find(c=>matchesTopic(c,t));return `<button class="stage-back" data-page="s${r.id}">← ${esc(s.title)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1></section>${c?`<div class="grid big">${courseCards('',[c])}</div>`:`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section><section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>`}`;}
+function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
+ const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:c.cover||t.cover,number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
+ return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1></section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
+}
 function progressHtml() {
  const all = stats(courses.filter(visibleCourse)), rows = STAGES.map(s => ({ s, st: stats(inStage(s.id)) })).filter(x => x.st.t);
  return `<section class="stagehead"><span class="eyebrow">RECURSOS PERSONALES</span><h1>Mi progreso</h1>${all.t ? `${bar(all.p, 'wide')}<p class="detail">${all.d} de ${all.t} lecciones completadas</p>` : '<p>Aún no hay lecciones disponibles.</p>'}</section>`
