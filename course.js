@@ -1,4 +1,4 @@
-let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve();
+let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve(),season={};
 // Tipos de bloque: etiqueta visible. Un tipo nuevo sin etiqueta se muestra como lectura simple.
 const BLOCK_LABEL={intro:'Concepto',perspective:'Perspectivas',variation:'Variación',practice:'Práctica',text:'Lectura',video:'Video',audio:'Audio',image:'Ilustraciones',animation:'Animación',gallery:'Galería',document:'Documento',application:'Aplicación'};
 const FORMAT={text:'☰ Lectura',video:'▶ Video',audio:'♪ Audio',image:'▧ Imágenes',animation:'◐ Animación',document:'▤ Documento'};
@@ -35,16 +35,19 @@ function lessonCard(l,n){
  let cover=l.cover?`<div class="coverwrap"><img class="cover" src="${esc(l.cover)}" alt="">${num}${tick}</div>`:`<div class="lcover" style="--n:${n}"><span>${String(n).padStart(2,'0')}</span>${tick}</div>`;
  return `<button class="tile lcard${d?' done':''}" data-lesson="${esc(l.id)}">${cover}<strong>${esc(l.title)}</strong><p class="detail">${esc(l.subtitle)}</p><p class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</p></button>`;
 }
-function groups(c,ls){
+function groups(c,ls,all){
  let g=modules.filter(m=>m.course_id===c.id).map(m=>({title:m.title,a:ls.filter(l=>l.module_id===m.id)})),rest=ls.filter(l=>!modules.some(m=>m.id===l.module_id));
  if(rest.length)g.push({title:'Lecciones',a:rest});
- return g.filter(x=>x.a.length);
+ return all?g:g.filter(x=>x.a.length);
 }
 const ordered=c=>groups(c,lessons.filter(l=>l.course_id===c.id)).flatMap(g=>g.a);
 function courseHtml(c,ls){
- let done=ls.filter(l=>lprog[l.id]?.done).length,next=ls.find(l=>!lprog[l.id]?.done)||ls[0];
- let num=new Map(ls.map((l,i)=>[l.id,i+1]));
- return `<div class="crumbs"><button data-back="1">← Cursos</button></div><section class="chero" data-cover="${esc(coverOf(c))}"><span class="eyebrow">CURSO</span><h1>${esc(c.title)}</h1><p>${esc(c.description)}</p>${ls.length?`<div class="bar wide"><i style="width:${done/ls.length*100}%"></i></div><p class="detail">${done} de ${ls.length} lecciones completadas</p>`:''}${next?`<button class="primary" data-lesson="${esc(next.id)}">${done?'Continuar':'Comenzar'} →</button>`:''}</section>${groups(c,ls).map(g=>`<section class="section"><h2>${esc(g.title)}</h2><div class="grid lessons">${g.a.map(l=>lessonCard(l,num.get(l.id))).join('')}</div></section>`).join('')||'<div class="empty section">Este curso aún no tiene lecciones.</div>'}`;
+ const gs=groups(c,ls,true),done=ls.filter(l=>lprog[l.id]?.done).length,next=ls.find(l=>!lprog[l.id]?.done)||ls[0],num=new Map(ls.map((l,i)=>[l.id,i+1]));
+ let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
+ const g=gs[i];
+ const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${x.a.length?`<div class="bar"><i style="width:${n/x.a.length*100}%"></i></div>`:''}</button>`}).join('')}</div>`:'';
+ const body=g&&g.a.length?`<div class="grid lessons">${g.a.map(l=>lessonCard(l,num.get(l.id))).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
+ return `<div class="crumbs"><button data-back="1">← Cursos</button></div><section class="chero"><h1>${esc(c.title)}</h1>${ls.length?`<div class="bar wide"><i style="width:${done/ls.length*100}%"></i></div><p class="detail">${done} de ${ls.length} lecciones completadas</p>`:''}${next?`<button class="primary" data-lesson="${esc(next.id)}">${done?'Continuar':'Comenzar'} →</button>`:''}</section>${tabs}<section class="section">${body}</section>`;
 }
 function paras(s){
  let out='',ul=[];const flush=()=>{if(ul.length){out+=`<ul>${ul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;ul=[]}};
@@ -76,7 +79,6 @@ function courseView(){
  return l?lessonHtml(c,ls,l):courseHtml(c,ls);
 }
 function afterCourse(){
- let hero=$('.chero');if(hero)hero.style.setProperty('--cover',`url(${JSON.stringify(hero.dataset.cover)})`);
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
  let d=detail[l.id];if(!d){loadLesson(l);return}
  document.querySelectorAll('#content .vhost[data-asset]').forEach(async h=>{
@@ -109,6 +111,7 @@ document.addEventListener('click',e=>{
  if(d.lesson)openLesson(d.lesson);
  if(d.start!==undefined)startCourse();
  if(d.back)go('Cursos');
+ if(d.season!==undefined){let r=getRoute();if(r){season[r.c]=+d.season;render()}}
  if(d.retry){delete detail[d.retry];render()}
  if(d.done)saveLesson(d.done,{done:!lprog[d.done]?.done},'Avance guardado.');
  if(d.savenote)saveLesson(d.savenote,{note:$('#cnote').value},'Nota guardada.');

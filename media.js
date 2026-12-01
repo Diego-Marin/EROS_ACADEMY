@@ -20,11 +20,23 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
- const wrap = (t, max = 38) => { const out = []; let cur = ''; for (const w of t.split(/\s+/).filter(Boolean)) { if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w } else cur = cur ? cur + ' ' + w : w } if (cur) out.push(cur); return out.join('\n') };
+ const WEAK = new Set('a al ante con de del e el en la las lo los o para por que se si su sus u un una y'.split(' '));
+ // Reparte el texto en líneas equilibradas, prefiere cortar tras puntuación y evita terminar la línea en artículos o preposiciones.
+ const wrap = (t, max = 42) => {
+  const w = t.split(/\s+/).filter(Boolean), N = w.length, tot = w.join(' ').length;
+  if (tot <= max) return w.join(' ');
+  const n = Math.min(Math.ceil(tot / max), N), goal = tot / n, INF = 1e9;
+  const cost = (i, j) => { const L = w.slice(i, j).join(' ').length, last = w[j - 1]; let c = (L - goal) ** 2; if (L > max + 8) c += 1e4; if (j < N) c += /[,.;:?!…»”"]$/.test(last) ? -60 : WEAK.has(last.toLowerCase().replace(/[^a-záéíóúüñ]/g, '')) ? 150 : 0; return c };
+  const best = Array.from({ length: n + 1 }, () => Array(N + 1).fill(INF)), from = best.map(r => r.slice()); best[0][0] = 0;
+  for (let k = 1; k <= n; k++) for (let j = k; j <= N; j++) for (let i = k - 1; i < j; i++) if (best[k - 1][i] < INF) { const c = best[k - 1][i] + cost(i, j); if (c < best[k][j]) { best[k][j] = c; from[k][j] = i } }
+  const out = []; for (let k = n, j = N; k > 0; k--) { const i = from[k][j]; out.unshift(w.slice(i, j).join(' ')); j = i }
+  return out.join('\n');
+ };
+ const fmt = T => T.length > 1 && T.every(x => /^\s*[-–—]/.test(x)) ? T.join('\n') : wrap(T.join(' '));
  // Normaliza a VTT, parte las líneas largas y sube los subtítulos para que no queden pegados al borde.
  const srtToVtt = s => {
   s = s.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2').replace(/^WEBVTT[^\n]*\n*/, '');
-  return 'WEBVTT\n\n' + s.trim().split(/\n{2,}/).map(b => { const L = b.split('\n'), i = L.findIndex(x => x.includes('-->')); if (i < 0) return b; const time = L[i].replace(/(-->\s*[\d:.]+).*/, '$1') + ' line:78% size:70% align:center'; return [...L.slice(0, i), time, wrap(L.slice(i + 1).join(' '))].join('\n') }).join('\n\n') + '\n';
+  return 'WEBVTT\n\n' + s.trim().split(/\n{2,}/).map(b => { const L = b.split('\n'), i = L.findIndex(x => x.includes('-->')); if (i < 0) return b; const time = L[i].replace(/(-->\s*[\d:.]+).*/, '$1') + ' line:78% size:92% align:center'; return [...L.slice(0, i), time, fmt(L.slice(i + 1))].join('\n') }).join('\n\n') + '\n';
  };
  const getTrack = async (asset, t, i) => { for (let n = 0; ; n++) { try { const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i }); const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.text() } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))) } } };
 

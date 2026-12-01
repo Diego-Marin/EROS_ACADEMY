@@ -61,3 +61,57 @@ video::cue{background:rgba(0,0,0,.78);color:#fff;font-family:system-ui,sans-seri
  #login{width:min(460px,94vw);height:auto;border-radius:18px}
  .player video{max-height:56vh}
 }
+
+/* ===== v3.2: marca, tipografía, tarjetas, progreso ===== */
+body{font-size:17px}
+main{padding:36px clamp(20px,4vw,56px) 90px;max-width:1500px}
+.brand{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-decoration:none;color:#fff}
+.brand svg{width:46px;height:46px;grid-row:span 2}
+.brand b{font-size:30px;font-weight:800;letter-spacing:4px;line-height:1;background:linear-gradient(90deg,#fff,#ff8a9a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{font-size:10.5px;letter-spacing:3px;color:#ad9da1;font-weight:600;margin-top:4px}
+nav button{font-size:16px;padding:15px 14px}
+h2{font-size:28px}p{font-size:16.5px}
+.detail{font-size:15px}.eyebrow{font-size:13px}.badges{font-size:13.5px}.crumbs{font-size:15px}
+.tile strong{font-size:18px}.lbtn{font-size:15px}.lgroup,.lside h3{font-size:13px}
+.pname strong{font-size:15px}.pname small{font-size:12.5px}
+.primary,.secondary{font-size:15.5px}.callout{font-size:15.5px}
+/* Tarjetas grandes */
+.grid.big{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
+.grid.big .tile{padding:16px;border:1px solid #262226;border-radius:16px}
+.grid.big .tile:hover{border-color:#5a2a35;box-shadow:0 10px 30px #0008}
+.grid.big .cover{aspect-ratio:16/10;border-radius:10px}
+.grid.big .tile strong{font-size:23px;letter-spacing:-.4px;margin:4px 0 6px}
+.grid.big .detail{font-size:15.5px;line-height:1.45}
+.grid.seasons{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.tile.season{padding:22px;border:1px solid #2f2429;background:linear-gradient(135deg,#251219,#171416)}
+.tile.season strong{font-size:22px;margin:8px 0 4px}
+/* Banner del curso sin imagen */
+.chero{background:linear-gradient(135deg,#2b1018 0%,#19111a 60%,#111012 100%);border:1px solid #2f2429;min-height:240px}
+/* Barra de progreso */
+.bar{height:10px;background:#3a3238;border-radius:10px;margin-top:14px}
+.bar i{background:linear-gradient(90deg,#ff354e,#ff8a9a);border-radius:10px;transition:width .4s}
+.bar.wide{height:14px;width:min(460px,100%)}
+#login .logo{font-size:32px;letter-spacing:6px}#login .logo span{font-size:10px}
+@media(max-width:700px){
+ body{font-size:17px}
+ .brand svg{width:38px;height:38px}.brand b{font-size:26px;letter-spacing:3px}.brand small{font-size:8.5px;letter-spacing:2.2px;margin-top:3px}
+ main{padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+ .grid.big{grid-template-columns:1fr;gap:16px}.grid.big .tile strong{font-size:22px}
+ .grid.seasons{grid-template-columns:1fr}
+ nav button{font-size:15px}
+}
+
+/* ===== v3.3: banner minimalista y temporadas ===== */
+.chero{background:none;border:0;border-radius:0;min-height:0;padding:8px 0 28px;gap:14px;border-bottom:1px solid #262226;margin-bottom:0}
+.chero h1{margin:0;font-size:clamp(32px,4.5vw,52px)}
+.chero .bar.wide{margin:0;width:min(420px,100%)}
+.chero .detail{margin:0}
+.chero .primary{margin-top:6px}
+.seasons{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.tile.season{flex:1 1 220px;max-width:340px;padding:16px 18px;background:#151316;border:1px solid #2a262a;border-radius:14px}
+.tile.season.active{border-color:#ed3049;background:#1d1417}
+.tile.season strong{font-size:18px;margin:0}
+.tile.season .detail{margin:4px 0 0}
+.tile.season .bar{height:6px;margin-top:12px}
+.seasons+.section{margin-top:24px}
+@media(max-width:700px){.tile.season{max-width:none}}
