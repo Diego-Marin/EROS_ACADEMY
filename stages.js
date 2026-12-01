@@ -31,7 +31,7 @@ async function loadAcademy(){
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
 const courseStageId = c => TOPIC_ALIASES[c.slug]?.[0] || stageId(c.category);
-const courseTitle = c => {const t=courseTopic(c);return t&&c.slug===t.slug?t.title:c.title;};
+const courseTitle = c => courseTopic(c)?.title || c.title;
 const visibleCourse = c => {const hidden=academy?.hiddenCourses||[];if(hidden.includes(c.slug))return false;let t=courseTopic(c);if(!t)return academy?.autoIncludeUnlisted===true;while(t){if(hidden.includes(t.slug))return false;t=TOPIC_INDEX[t.parent];}return true;};
 const stageOf = id => STAGES.find(s => s.id === stageId(id));
 const svgIcon = (d, s = 20) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${esc(d)}"/></svg>`;
@@ -69,8 +69,8 @@ function visualCard({title,cover,number,action,progress}) {
 }
 function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,action:`data-page="s${s.id}"`,progress:stats(inStage(s.id))});}
 function homeHtml() {
- const rec = [...new Set(recentRows().map(x => lessons.find(l => l.id === x.lesson_id).course_id))].map(id => courses.find(c => c.id === id)).filter(c=>c&&visibleCourse(c)).slice(0, 4);
- return `<section class="section home-recent"><h2>Cursos iniciados</h2>${rec.length ? `<div class="grid big">${courseCards('', rec)}</div>` : `<div class="empty home-empty"><p>Todavía no has iniciado ningún curso.</p><button class="secondary" data-page="Camino">Explorar el camino →</button></div>`}</section>`;
+ const rec = [...new Set(recentRows().map(x => lessons.find(l => l.id === x.lesson_id).course_id))].map(id => courses.find(c => c.id === id)).filter(c=>{if(!c||!visibleCourse(c))return false;const {d,t}=stats([c]);return d>0&&d<t;}).slice(0, 4);
+ return `<section class="section home-recent"><h2>Cursos iniciados</h2>${rec.length ? `<div class="path-gallery topic-gallery">${rec.map((c,i)=>visualCard({title:courseTitle(c),cover:coverOf(c),number:String(i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>` : `<div class="empty home-empty"><p>Todavía no has iniciado ningún curso.</p><button class="secondary" data-page="Camino">Explorar el camino →</button></div>`}</section>`;
 }
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
@@ -82,7 +82,7 @@ function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Etap
  return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),number:String(plan.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
- const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:c.cover||t.cover,number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
+ const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:coverOf(c),number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
  return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1></section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
 }
 function progressHtml() {

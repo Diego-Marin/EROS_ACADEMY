@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-labelledby="title">
+<title id="title">Curva ilustrativa de excitación y recuperación</title>
+<defs>
+<radialGradient id="bg"><stop stop-color="#e8e6e2"/><stop offset="1" stop-color="#d2cfca"/></radialGradient>
+<linearGradient id="peak" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff2924"/><stop offset=".48" stop-color="#ff9f16"/><stop offset="1" stop-color="#ffca16"/></linearGradient>
+<linearGradient id="fall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff2924"/><stop offset=".55" stop-color="#ffb94c"/><stop offset="1" stop-color="#f8f0dc"/></linearGradient>
+</defs>
+<rect width="800" height="800" fill="#ebe8e4"/>
+<rect x="18" y="24" width="764" height="752" fill="#e4e1dd"/>
+<rect x="92" y="24" width="636" height="752" fill="url(#bg)"/>
+<g stroke="#fff" stroke-opacity=".7" stroke-width="2"><path d="M92 24V776 M480 24V776 M728 24V776"/></g>
+<g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M18 565 Q58 563 92 530" stroke="#f8f6f2"/>
+<path d="M92 530 C130 505 159 434 184 434" stroke="#ffd217"/>
+<path d="M184 434 C202 434 213 489 245 489" stroke="#13b7df"/>
+<path d="M245 489 C278 489 287 425 310 425" stroke="#ffd217"/>
+<path d="M310 425 C330 425 345 489 369 489" stroke="#13b7df"/>
+<path d="M369 489 C402 489 416 420 438 420" stroke="#ffd217"/>
+<path d="M438 420 C452 420 465 463 480 475" stroke="#13b7df"/>
+<path d="M480 475 C545 550 555 237 620 237" stroke="url(#peak)"/>
+<path d="M620 237 C671 237 687 479 728 530" stroke="url(#fall)"/>
+<path d="M728 530 Q750 553 782 562" stroke="#f8f6f2"/>
+</g>
+<g font-family="Arial, sans-serif" font-size="17" font-weight="300" fill="#99958f">
+<text x="138" y="410">Casi</text><text x="265" y="401">Casi</text><text x="391" y="396">Casi</text>
+<text x="490" y="216">Orgasmo más fuerte</text>
+<g stroke="#a6a19a" stroke-width=".8"><path d="M138 418h34 M265 409h34 M391 404h34 M490 224h151"/></g>
+<text x="286" y="681" text-anchor="middle"><tspan x="286">Repeticiones de movimientos</tspan><tspan x="286" dy="25">estimulantes y de distracción</tspan></text>
+<text x="604" y="681" text-anchor="middle"><tspan x="604">Siga a través del orgasmo</tspan><tspan x="604" dy="25">y la recuperación</tspan></text>
+</g>
+</svg>

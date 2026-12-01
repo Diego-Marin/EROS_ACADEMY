@@ -12,6 +12,12 @@ const Media = (() => {
    const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track } });
    if (error || !data?.url) throw new Error('No se pudo abrir el archivo de Cloudflare R2.'); return { url: https(data.url) };
   },
+  async local(ref) {
+   const path=String(ref.location).replace(/^\/(?=assets\/)/,'');
+   const decoded=decodeURIComponent(path);
+   if(!/^assets\/[^/]/.test(decoded)||/[\\?#\x00-\x1f]/.test(decoded)||decoded.split('/').some(x=>x==='..'||x==='.'||!x)) throw Error('Ruta local inválida: usa assets/');
+   return {url:new URL(path, new URL('.', window.location.href)).href};
+  },
   async https(ref) { return { url: https(ref.location) } },
   async drive(ref) { const id = driveId(ref.location); return { url: `https://drive.google.com/file/d/${id}/preview`, page: `https://drive.google.com/file/d/${id}/view`, embed: true } }
  };
