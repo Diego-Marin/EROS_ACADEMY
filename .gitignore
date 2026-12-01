@@ -6,6 +6,7 @@
 !/config.js
 !/app.js
 !/course.js
+!/stages.js
 !/media.js
 !/assets/
 # Archivos privados, aunque estén dentro de assets/
