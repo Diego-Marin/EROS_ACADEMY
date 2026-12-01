@@ -20,15 +20,20 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
- const srtToVtt = s => { s = s.replace(/^\uFEFF/, '').replace(/\r/g, ''); return s.startsWith('WEBVTT') ? s : 'WEBVTT\n\n' + s.replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2') };
+ const wrap = (t, max = 38) => { const out = []; let cur = ''; for (const w of t.split(/\s+/).filter(Boolean)) { if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w } else cur = cur ? cur + ' ' + w : w } if (cur) out.push(cur); return out.join('\n') };
+ // Normaliza a VTT, parte las líneas largas y sube los subtítulos para que no queden pegados al borde.
+ const srtToVtt = s => {
+  s = s.replace(/^\uFEFF/, '').replace(/\r/g, '').replace(/(\d\d:\d\d:\d\d),(\d{3})/g, '$1.$2').replace(/^WEBVTT[^\n]*\n*/, '');
+  return 'WEBVTT\n\n' + s.trim().split(/\n{2,}/).map(b => { const L = b.split('\n'), i = L.findIndex(x => x.includes('-->')); if (i < 0) return b; const time = L[i].replace(/(-->\s*[\d:.]+).*/, '$1') + ' line:78% size:70% align:center'; return [...L.slice(0, i), time, wrap(L.slice(i + 1).join(' '))].join('\n') }).join('\n\n') + '\n';
+ };
+ const getTrack = async (asset, t, i) => { for (let n = 0; ; n++) { try { const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i }); const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.text() } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))) } } };
 
  // Los subtítulos se descargan y se entregan como blob: así el video no necesita crossorigin.
  async function addTracks(el, asset, entry) {
   for (const [i, t] of (asset.tracks || []).entries()) {
    try {
-    const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i });
-    const res = await fetch(url); if (!res.ok) throw new Error(res.status);
-    const blob = URL.createObjectURL(new Blob([srtToVtt(await res.text())], { type: 'text/vtt' }));
+    const text = await getTrack(asset, t, i);
+    const blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
     if (entry.dead) { URL.revokeObjectURL(blob); return }
     entry.blobs.push(blob);
     const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });

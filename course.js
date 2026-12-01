@@ -101,7 +101,7 @@ function saveLesson(id,patch,msg){
   if($('#cstatus'))$('#cstatus').textContent=msg;
  }).catch(e=>{if($('#cstatus'))$('#cstatus').textContent=e.message});
 }
-addEventListener('hashchange',()=>{if(location.hash==='#Inicio'){go('Inicio');return}render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(location.hash==='#Cursos'){go('Cursos');return}render();scrollTo(0,0)});
 $('#logout').addEventListener('click',()=>{courses=[];modules=[];lessons=[];detail={};lprog={};leaveCourse()});
 document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;let d=b.dataset;

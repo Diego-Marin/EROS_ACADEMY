@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cats = [['01', 'Psicología y confianza', 'Construye seguridad desde dentro'], ['02', 'El arte de la seducción', 'Atracción, autenticidad y carisma'], ['03', 'Conversación y chat', 'Comunica con intención'], ['04', 'El arte de las citas', 'Experiencias y conexión real'], ['05', 'Conexión emocional', 'Reciprocidad e intimidad emocional'], ['06', 'Salud sexual', 'Conocimiento y bienestar'], ['07', 'Intimidad y educación sexual', 'Consentimiento, comunicación y placer mutuo'], ['08', 'Entrenamiento mental', 'Atención, hábitos y equilibrio']];
-let db = null, user = null, files = [], progress = {}, page = 'Inicio', cat = null, current = null;
+let db = null, user = null, files = [], progress = {}, page = 'Cursos', cat = null, current = null;
 const config = window.EROS_CONFIG || {}; const configured = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase);
 function go(p, c = null) { if (typeof leaveCourse === 'function') leaveCourse(); page = p; cat = c; $('#search').value = ''; render() }
 function cards(arr) { return arr.map(c => { let a = files.filter(f => f.category === c[0]), n = a.filter(f => progress[f.id]?.done).length; return `<button class="tile" data-cat="${c[0]}"><img class="cover" src="assets/${c[0]}.svg" alt=""><strong>${esc(c[1])}</strong><p class="detail">${esc(c[2])}</p>${a.length ? `<div class="bar"><i style="width:${n / a.length * 100}%"></i></div><p class="detail">${n} de ${a.length} recursos</p>` : ''}</button>` }).join('') }
@@ -8,6 +8,7 @@ function setAccount(n, sub) { $('#account').innerHTML = n ? `<span class="avatar
 function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')[0] || ''; return n.charAt(0).toUpperCase() + n.slice(1) }
 function render() {
     Media.release($('#content'));
+    const hideSearch = page === 'Cursos' || (typeof inCourse === 'function' && inCourse()); $('#search').hidden = hideSearch; document.querySelector('header').classList.toggle('nosearch', hideSearch);
     document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page && !(typeof inCourse === 'function' && inCourse())));
     let q = $('#search').value.toLowerCase().trim();
     let cv = typeof courseView === 'function' ? courseView() : '';
@@ -18,7 +19,6 @@ function render() {
         let cc = typeof courseCards === 'function' ? courseCards(q) : '';
         let h;
         if (q) h = `<h1>Resultados</h1>${cc ? `<section class="section"><h2>Cursos</h2><div class="grid big">${cc}</div></section>` : ''}${list ? `<section class="section"><h2>Recursos</h2>${list}</section>` : ''}${!cc && !list ? '<div class="empty">Sin resultados.</div>' : ''}`;
-        else if (page === 'Inicio') h = `<section class="hero"><span class="eyebrow">TU ACADEMIA PRIVADA</span><h1>El arte de<br>conectar.</h1><p>Confianza. Conocimiento. Intimidad.</p><button class="primary" data-start>Entrar a los cursos →</button></section><section class="section"><h2>Tus cursos</h2><div class="grid big">${cc || '<div class="empty">Inicia sesión para ver tus cursos.</div>'}</div></section>`;
         else if (page === 'Cursos') h = `<h1>Cursos</h1><p>Tu espacio de aprendizaje.</p><div class="grid big">${cc || '<div class="empty">Todavía no hay cursos disponibles.</div>'}</div>`;
         else h = `<h1>${esc(page)}</h1><section class="section"><h2>Recursos</h2>${list || '<div class="empty">Todavía no hay recursos disponibles en esta sección.</div>'}</section>`;
         $('#content').innerHTML = h;
@@ -36,3 +36,5 @@ function seconds() { let el = $('#media video, #media audio'); return el ? Math.
 $('#close').onclick = () => $('#viewer').close(); $('#viewer').addEventListener('close', () => { let f = current, t = seconds(); Media.release($('#media')); $('#media').replaceChildren(); if (f && user && t > 0) update(f.id, { seconds: t }).catch(console.error); current = null });
 $('#complete').onclick = async () => { if (!current) return; try { await update(current.id, { done: true, seconds: seconds() }); $('#viewerStatus').textContent = 'Avance guardado.' } catch (e) { $('#viewerStatus').textContent = e.message } }; $('#saveNote').onclick = async () => { if (!current) return; try { await update(current.id, { note: $('#note').value, seconds: seconds() }); $('#viewerStatus').textContent = 'Nota guardada.' } catch (e) { $('#viewerStatus').textContent = e.message } };
 document.addEventListener('click', e => { let b = e.target.closest('button'); if (!b) return; if (b.dataset.page) go(b.dataset.page); if (b.dataset.cat) go('Cursos', b.dataset.cat); if (b.dataset.open) openFile(b.dataset.open) }); $('#search').oninput = () => { cat = null; if ($('#search').value.trim() && typeof leaveCourse === 'function') leaveCourse(); render() }; render(); if (configured) { db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); addEventListener('DOMContentLoaded', () => db.auth.getSession().then(({ data, error }) => { if (error) throw error; return enter(data.session) }).catch(e => { $('#loginError').textContent = e.message; if (!$('#login').open) $('#login').showModal() })) }
+$('#account').onclick = e => { e.stopPropagation(); $('#umenu').hidden = !$('#umenu').hidden };
+document.addEventListener('click', () => { $('#umenu').hidden = true });
