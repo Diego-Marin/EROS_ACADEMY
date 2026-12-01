@@ -52,7 +52,7 @@ function navHtml(active) {
  const b = (p, ic, t, x = '') => `<button data-page="${p}" class="${p === active ? 'active' : ''}">${ic}<span>${t}</span>${x}</button>`;
  return b('Inicio', '<i class="gl">⌂</i>', 'Inicio') + '<p class="navlabel">El camino</p>'
   + STAGES.map(s => { const st = stats(inStage(s.id)); return b('s' + s.id, svgIcon(s.icon), `<em>${s.number}</em>${esc(s.title)}`, `<u style="--p:${st.p}%" title="${st.t?Math.round(st.p)+'%':'Sin cursos'}"></u>`) }).join('')
-  + '<p class="navlabel">Recursos personales</p>' + b('Biblioteca', '<i class="gl">▧</i>', 'Biblioteca') + b('Progreso', '<i class="gl">◔</i>', 'Mi progreso');
+  ;
 }
 function resume() {
  for (const r of recentRows()) {
@@ -65,7 +65,7 @@ function resume() {
 }
 function stageArt(s) {return `<img class="stage-art" src="${esc(s.cover)}" alt="" width="240" height="160">`;}
 function visualCard({title,cover,number,action,progress}) {
- return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"><span class="path-no">${number}</span></span><span class="path-copy"><strong>${esc(title)}</strong><span class="path-meta" aria-hidden="true">→</span>${progress?.t?bar(progress.p):''}</span></button>`;
+ return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"><span class="path-no">${number}</span></span><span class="path-copy"><strong>${esc(title)}</strong>${progress?.t?bar(progress.p):''}</span></button>`;
 }
 function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,action:`data-page="s${s.id}"`,progress:stats(inStage(s.id))});}
 function homeHtml() {
@@ -92,5 +92,5 @@ function progressHtml() {
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Inicio' ? homeHtml() : p === 'Progreso' ? progressHtml() : p === 'Camino' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
-function mobileNav(active){const entries=[['Inicio','M3 10l9-7 9 7v10h-6v-6H9v6H3z','Inicio'],['Camino','M4 6h16M4 12h16M4 18h16','Camino'],['Biblioteca','M4 4h5v16H4zM12 4h5v16h-5zM19 5l2 14','Biblioteca'],['Progreso','M4 20V13M10 20V8M16 20V4M22 20H2','Progreso']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Camino'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
+function mobileNav(active){const entries=[['Inicio','M3 10l9-7 9 7v10h-6v-6H9v6H3z','Inicio'],['Camino','M4 6h16M4 12h16M4 18h16','Camino']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Camino'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
 loadAcademy();

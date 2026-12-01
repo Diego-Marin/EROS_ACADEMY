@@ -35,7 +35,7 @@ const Media = (() => {
    for(const w of words){ if(row && (row+' '+w).length>34){rows.push(row);row=''} row+=(row?' ':'')+w } if(row) rows.push(row);
    const chunks=[]; for(let j=0;j<rows.length;j+=2) chunks.push(rows.slice(j,j+2).join('\n'));
    const weights=chunks.map(x=>x.length), total=weights.reduce((a,b)=>a+b,0); let elapsed=0;
-   for(let j=0;j<chunks.length;j++){ const from=start+(end-start)*elapsed/total; elapsed+=weights[j]; const to=start+(end-start)*elapsed/total; if(Math.round(to)>Math.round(from)) cues.push(`${stamp(from)} --> ${stamp(to)} size:94% align:center\n${chunks[j]}`) }
+   for(let j=0;j<chunks.length;j++){ const from=start+(end-start)*elapsed/total; elapsed+=weights[j]; const to=start+(end-start)*elapsed/total; if(Math.round(to)>Math.round(from)) cues.push(`${stamp(from)} --> ${stamp(to)} line:-3 size:90% align:center\n${chunks[j]}`) }
   }
   return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
@@ -58,7 +58,8 @@ const Media = (() => {
  function timed(tag) {
   return async ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
-   if (tag === 'video') { el.playsInline = true; el.setAttribute('controlslist','nofullscreen'); if (opts.poster) el.poster = opts.poster }
+   if (opts.title) el.setAttribute('aria-label', opts.title);
+   if (tag === 'video') { el.playsInline = true; if (opts.poster) el.poster = opts.poster }
    let resumeAt = opts.start || 0, saved = Math.floor(resumeAt), retries = 0;
    const save = force => { if (!opts.onPosition || el.readyState < 1) return; const t = el.ended ? 0 : Math.floor(el.currentTime); if (t !== saved && (force || Math.abs(t - saved) >= 15)) { saved = t; opts.onPosition(t) } };
    el.addEventListener('loadedmetadata', () => { if (resumeAt > 0 && resumeAt < el.duration - 3) el.currentTime = resumeAt });
@@ -78,11 +79,6 @@ const Media = (() => {
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    box.append(el, bar); entry.el = el; entry.flush = () => save(true);
    if(tag==='video') {
-    const expand=make('button',{type:'button',className:'eros-expand',textContent:'Ampliar ⛶'});
-    const close=()=>{box.classList.remove('eros-theater');expand.textContent='Ampliar ⛶';expand.setAttribute('aria-expanded','false');document.removeEventListener('keydown',escape)};
-    const escape=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
-    expand.setAttribute('aria-expanded','false');expand.onclick=()=>{if(box.classList.contains('eros-theater')){close();return}box.classList.add('eros-theater');expand.textContent='Reducir ×';expand.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape)};
-    bar.append(expand);entry.close=close;
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});

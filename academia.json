@@ -256,7 +256,7 @@
       "cover": "assets/stages/08.svg",
       "topics": [
         {
-          "title": "El arte del tacto",
+          "title": "Como tocar a una Mujer",
           "slug": "contacto-fisico-y-sensibilidad",
           "aliases": [
             "contacto-fisico-y-sensibilidad",
@@ -264,32 +264,22 @@
           ],
           "topics": [
             {
-              "title": "Técnicas",
+              "title": "El Previo al sexo",
+              "slug": "previo-al-sexo",
+              "aliases": [
+                "previo-al-sexo"
+              ],
+              "topics": [],
+              "cover": "assets/topics/contacto-fisico-y-sensibilidad.svg"
+            },
+            {
+              "title": "Tecnicas de Masturbación Femenina",
               "slug": "tecnicas-del-tacto",
               "cover": "assets/topics/tecnicas-del-tacto.svg",
               "topics": []
             }
           ],
           "cover": "assets/topics/contacto-fisico-y-sensibilidad.svg"
-        },
-        {
-          "title": "Anatomía y salud femenina",
-          "slug": "anatomia-femenina",
-          "aliases": [
-            "anatomia-femenina",
-            "salud-sexual-femenina"
-          ],
-          "topics": [
-            "Vulva",
-            "clítoris",
-            "vagina",
-            "variabilidad anatómica",
-            "Dolor",
-            "ciclo",
-            "bienestar",
-            "consulta profesional"
-          ],
-          "cover": "assets/topics/anatomia-femenina.svg"
         },
         {
           "title": "Placer y orgasmo femenino",

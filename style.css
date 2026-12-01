@@ -138,3 +138,21 @@ main{padding-inline:clamp(32px,4.6vw,72px)}
 /* v4.6: four areas, unified cards and persistent mobile navigation */
 main{padding-top:84px}.path-root{margin-top:0}.path-meta{justify-content:flex-end;color:#e77c90;font-size:18px}.topic-gallery{margin-top:8px}.path-card .path-copy{min-height:92px}.path-card .path-meta{line-height:1}.path-card .bar{margin-top:0}.compact-stage{padding-bottom:12px}
 @media(max-width:700px){html,body{height:100%;overflow:hidden}body{height:100dvh;display:flex;flex-direction:column}aside{flex:none;position:relative;top:auto}main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;width:100%;max-width:none;padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));margin:0}#mobileNavigation{position:fixed;inset:auto 0 0 0;display:flex;z-index:100;transform:none;box-sizing:border-box;flex:none;min-height:66px;background:#101012;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));}#mobileNavigation button{min-width:0}.path-card .path-copy{min-height:82px}.home-recent{margin-top:0}}
+
+/* v4.11: desplazamiento del documento y navegación fija */
+.llayout{display:block}.lmain{max-width:100%;min-width:0}.path-card .path-copy{min-height:0}.path-copy .bar{margin-top:4px}
+@media(max-width:700px){
+ html,body{height:auto;min-height:100%;overflow:visible;overscroll-behavior-y:auto}
+ body{display:block;min-height:100dvh}
+ aside{position:sticky;inset:0 0 auto 0;transform:none;overflow:visible;height:auto}
+ main{display:block;overflow:visible;overscroll-behavior-y:auto;min-height:0;width:100%;margin:0;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+ #mobileNavigation{position:fixed;inset:auto 0 0 0;z-index:100;transform:none}
+}
+
+/* v4.12: lecciones editoriales, sin etiquetas técnicas */
+.lmain .block{border-top:0;padding-top:0;margin:clamp(28px,4vw,44px) 0}
+.lmain .block h3{margin:0 0 14px;font-size:clamp(19px,2.3vw,25px);line-height:1.35;font-weight:650;letter-spacing:-.35px}
+.lmain .block .vhost{margin:12px 0}
+.lmain .block p{margin:10px 0;line-height:1.7}
+.lmain .block .pnote:empty{display:none}
+.lmain .block .pnote{font-size:13px}
