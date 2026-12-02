@@ -35,10 +35,10 @@ function courseCards(q='', collection=courses){
   return `<div class="course-tile"><button class="tile" data-course="${esc(c.id)}"><img class="cover" src="${esc(coverOf(c))}" alt=""><strong>${esc(courseTitle(c))}</strong><p class="detail">${esc(c.description)}</p>${ls.length?`<div class="bar"><i style="width:${n/ls.length*100}%"></i></div><p class="detail">${n} de ${ls.length} lecciones</p>`:''}</button></div>`}).join('');
 }
 function lessonImagePath(path){return String(path||'').replace(/^\/(?=assets\/)/,'')}
-function lessonCard(l,n){
- let d=lprog[l.id]?.done,f=formats(l),tick=d?'<i class="tick">✓</i>':'',num=`<span class="num">${String(n).padStart(2,'0')}</span>`;
- let cover=l.cover?`<div class="coverwrap"><img class="cover" src="${esc(lessonImagePath(l.cover))}" alt="">${num}${tick}</div>`:`<div class="lcover" style="--n:${n}"><span>${String(n).padStart(2,'0')}</span>${tick}</div>`;
- return `<button class="tile lcard${d?' done':''}" data-lesson="${esc(l.id)}">${cover}<strong>${esc(l.title)}</strong><p class="detail">${esc(l.subtitle)}</p><p class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</p></button>`;
+function lessonCard(l,n,showLabel=true){
+ const d=lprog[l.id]?.done,f=formats(l),tick=d?'<i class="tick" aria-label="Completada">✓</i>':'',label=showLabel?`<span class="card-ribbon">Lección ${n}</span>`:'';
+ const cover=l.cover?`<img class="stage-art" src="${esc(lessonImagePath(l.cover))}" alt="">`:'<span class="lesson-placeholder" aria-hidden="true">◇</span>';
+ return `<button class="path-card lesson-path-card${d?' done':''}" data-lesson="${esc(l.id)}"><span class="path-visual">${cover}${tick}</span><span class="path-copy">${label}<strong>${esc(l.title)}</strong>${l.subtitle?`<span class="detail">${esc(l.subtitle)}</span>`:''}${f||l.duration_min?`<span class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</span>`:''}</span></button>`;
 }
 function groups(c,ls,all){
  let g=modules.filter(m=>m.course_id===c.id).map(m=>({title:m.title,a:ls.filter(l=>l.module_id===m.id)})),rest=ls.filter(l=>!modules.some(m=>m.id===l.module_id));
@@ -51,7 +51,7 @@ function courseHtml(c,ls){
  let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
  const g=gs[i];
  const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${x.a.length?`<div class="bar"><i style="width:${n/x.a.length*100}%"></i></div>`:''}</button>`}).join('')}</div>`:'';
- const body=g&&g.a.length?`<div class="grid lessons">${g.a.map(l=>lessonCard(l,num.get(l.id))).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
+ const body=g&&g.a.length?`<div class="grid lessons ${c.slug==='tecnicas-del-tacto'?'technique-grid':'lesson-list'}">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
  return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${ls.length?`<div class="bar wide"><i style="width:${done/ls.length*100}%"></i></div><p class="detail">${done} de ${ls.length} lecciones completadas</p>`:''}</section>${tabs}<section class="section">${body}</section>`;
 }
 function paras(s){
@@ -74,7 +74,7 @@ function lessonHtml(c,ls,l){
  const direct=directLesson(c.id)?.id===l.id;
  let i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1],d=detail[l.id],mod=modules.find(m=>m.id===l.module_id);
  let body=!d||d.loading?'<div class="empty">Cargando lección…</div>':d.error?`<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc(l.id)}">Reintentar</button></div>`:d.blocks.map(b=>blockHtml(b,d.assets)).join('')||'<div class="empty">Esta lección aún no tiene contenido.</div>';
- return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button><span>Lección ${i+1} de ${ls.length}</span>`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(lessonImagePath(l.banner))}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
+ return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button>${courseTopic(c)?.parent?'':`<span>Lección ${i+1} de ${ls.length}</span>`}`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(lessonImagePath(l.banner))}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
 }
 function courseView(){
  let r=getRoute();if(!r)return '';

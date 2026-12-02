@@ -36,5 +36,10 @@
 *.vtt
 *.env
 
+# Credenciales privadas: añadir al FINAL del .gitignore existente
+/privado/
+
+
 # Excepciones
 !/academia.json
+

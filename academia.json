@@ -11,6 +11,125 @@
       "cover": "assets/atraccion.jpg",
       "topics": [
         {
+          "title": "Comprender a las mujeres",
+          "slug": "comprender-las-mujeres",
+          "aliases": [],
+          "topics": [
+            {
+              "title": "Perspectiva femenina y límites",
+              "slug": "individualidad-y-perspectiva-femenina",
+              "aliases": [
+                "individualidad-y-perspectiva-femenina",
+                "necesidades-y-limites"
+              ],
+              "topics": [
+                "Diversidad de experiencias",
+                "evitar estereotipos",
+                "Escucha",
+                "autonomía",
+                "preferencias"
+              ],
+              "cover": "assets/comprender.jpg"
+            },
+            {
+              "title": "Inteligencia y conexión emocional",
+              "slug": "inteligencia-emocional",
+              "aliases": [
+                "inteligencia-emocional",
+                "conexion-emocional",
+                "comunicacion-asertiva"
+              ],
+              "topics": [
+                "Empatía",
+                "validación",
+                "regulación",
+                "Vulnerabilidad gradual",
+                "empatía",
+                "confianza",
+                "Necesidades",
+                "límites",
+                "desacuerdos"
+              ],
+              "cover": "assets/topics/inteligencia-emocional.svg"
+            },
+            {
+              "title": "Estilos de apego",
+              "slug": "estilos-de-apego",
+              "aliases": [
+                "estilos-de-apego",
+                "apego-y-seguridad-emocional"
+              ],
+              "topics": [
+                "Seguridad",
+                "ansiedad",
+                "evitación",
+                "Autonomía",
+                "confianza",
+                "vínculos"
+              ],
+              "cover": "assets/topics/estilos-de-apego.svg"
+            },
+            {
+              "title": "Relaciones conscientes",
+              "slug": "compatibilidad-y-eleccion-mutua",
+              "aliases": [
+                "compatibilidad-y-eleccion-mutua",
+                "conflictos-y-reparacion",
+                "relaciones-a-largo-plazo",
+                "cerrar-ciclos"
+              ],
+              "topics": [
+                "Valores",
+                "expectativas",
+                "proyectos",
+                "Escucha",
+                "acuerdos",
+                "responsabilidad",
+                "Deseo",
+                "intimidad",
+                "cambios vitales",
+                "Separaciones",
+                "duelo",
+                "límites"
+              ],
+              "cover": "assets/topics/compatibilidad-y-eleccion-mutua.svg"
+            },
+            {
+              "title": "Intimidad y deseo",
+              "slug": "deseo-y-respuesta-sexual",
+              "aliases": [
+                "deseo-y-respuesta-sexual",
+                "construir-intimidad",
+                "consentimiento-y-comunicacion-intima",
+                "comunicacion-durante-la-intimidad",
+                "salud-y-seguridad-sexual",
+                "higiene-y-prevencion-de-its"
+              ],
+              "topics": [
+                "Deseo espontáneo y responsivo",
+                "contexto",
+                "Confianza",
+                "cercanía",
+                "vulnerabilidad",
+                "Acuerdos",
+                "límites",
+                "cambios de opinión",
+                "Retroalimentación",
+                "preferencias",
+                "consentimiento",
+                "Protección",
+                "pruebas de ITS",
+                "anticoncepción",
+                "Barreras",
+                "cuidados",
+                "salud sexual"
+              ],
+              "cover": "assets/comprender.jpg"
+            }
+          ],
+          "cover": "assets/comprender.jpg"
+        },
+        {
           "title": "Mentalidad y confianza",
           "slug": "autoestima-y-autoconocimiento",
           "aliases": [
@@ -34,30 +153,6 @@
             "límites"
           ],
           "cover": "assets/topics/autoestima-y-autoconocimiento.svg"
-        },
-        {
-          "title": "Conocer mujeres",
-          "slug": "ampliar-el-circulo-social",
-          "aliases": [
-            "ampliar-el-circulo-social",
-            "primer-acercamiento",
-            "iniciar-conversaciones",
-            "conocer-personas-en-linea"
-          ],
-          "topics": [
-            "Amistades",
-            "espacios sociales",
-            "actividades",
-            "Contexto",
-            "presentación",
-            "respeto del espacio",
-            "Preguntas abiertas",
-            "temas comunes",
-            "Perfil auténtico",
-            "seguridad",
-            "expectativas"
-          ],
-          "cover": "assets/topics/ampliar-el-circulo-social.svg"
         },
         {
           "title": "Atracción y coqueteo",
@@ -129,132 +224,21 @@
       ]
     },
     {
-      "id": "psicologia",
-      "title": "Comprender a las mujeres",
-      "desc": "Perspectiva femenina, conexión emocional, intimidad y deseo.",
-      "icon": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
-      "cover": "assets/stages/05.svg",
-      "topics": [
-        {
-          "title": "Perspectiva femenina y límites",
-          "slug": "individualidad-y-perspectiva-femenina",
-          "aliases": [
-            "individualidad-y-perspectiva-femenina",
-            "necesidades-y-limites"
-          ],
-          "topics": [
-            "Diversidad de experiencias",
-            "evitar estereotipos",
-            "Escucha",
-            "autonomía",
-            "preferencias"
-          ],
-          "cover": "assets/topics/individualidad-y-perspectiva-femenina.svg"
-        },
-        {
-          "title": "Inteligencia y conexión emocional",
-          "slug": "inteligencia-emocional",
-          "aliases": [
-            "inteligencia-emocional",
-            "conexion-emocional",
-            "comunicacion-asertiva"
-          ],
-          "topics": [
-            "Empatía",
-            "validación",
-            "regulación",
-            "Vulnerabilidad gradual",
-            "empatía",
-            "confianza",
-            "Necesidades",
-            "límites",
-            "desacuerdos"
-          ],
-          "cover": "assets/topics/inteligencia-emocional.svg"
-        },
-        {
-          "title": "Estilos de apego",
-          "slug": "estilos-de-apego",
-          "aliases": [
-            "estilos-de-apego",
-            "apego-y-seguridad-emocional"
-          ],
-          "topics": [
-            "Seguridad",
-            "ansiedad",
-            "evitación",
-            "Autonomía",
-            "confianza",
-            "vínculos"
-          ],
-          "cover": "assets/topics/estilos-de-apego.svg"
-        },
-        {
-          "title": "Relaciones conscientes",
-          "slug": "compatibilidad-y-eleccion-mutua",
-          "aliases": [
-            "compatibilidad-y-eleccion-mutua",
-            "conflictos-y-reparacion",
-            "relaciones-a-largo-plazo",
-            "cerrar-ciclos"
-          ],
-          "topics": [
-            "Valores",
-            "expectativas",
-            "proyectos",
-            "Escucha",
-            "acuerdos",
-            "responsabilidad",
-            "Deseo",
-            "intimidad",
-            "cambios vitales",
-            "Separaciones",
-            "duelo",
-            "límites"
-          ],
-          "cover": "assets/topics/compatibilidad-y-eleccion-mutua.svg"
-        },
-        {
-          "title": "Intimidad y deseo",
-          "slug": "deseo-y-respuesta-sexual",
-          "aliases": [
-            "deseo-y-respuesta-sexual",
-            "construir-intimidad",
-            "consentimiento-y-comunicacion-intima",
-            "comunicacion-durante-la-intimidad",
-            "salud-y-seguridad-sexual",
-            "higiene-y-prevencion-de-its"
-          ],
-          "topics": [
-            "Deseo espontáneo y responsivo",
-            "contexto",
-            "Confianza",
-            "cercanía",
-            "vulnerabilidad",
-            "Acuerdos",
-            "límites",
-            "cambios de opinión",
-            "Retroalimentación",
-            "preferencias",
-            "consentimiento",
-            "Protección",
-            "pruebas de ITS",
-            "anticoncepción",
-            "Barreras",
-            "cuidados",
-            "salud sexual"
-          ],
-          "cover": "assets/topics/deseo-y-respuesta-sexual.svg"
-        }
-      ]
-    },
-    {
       "id": "placer",
-      "title": "El arte del placer",
+      "title": "Domina el placer",
       "desc": "Tacto, anatomía, placer y bienestar compartido.",
       "icon": "M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1-3a1.5 1.5 0 012.5-1L8 13",
       "cover": "assets/placer.webp",
       "topics": [
+        {
+          "title": "El Juego Previo",
+          "slug": "el-juego-previo",
+          "aliases": [
+            "previo-al-sexo"
+          ],
+          "topics": [],
+          "cover": "assets/previo.jpg"
+        },
         {
           "title": "Como tocar a una Mujer",
           "slug": "contacto-fisico-y-sensibilidad",
@@ -263,15 +247,6 @@
             "masaje-y-bienestar"
           ],
           "topics": [
-            {
-              "title": "El Juego Previo",
-              "slug": "el-juego-previo",
-              "aliases": [
-                "previo-al-sexo"
-              ],
-              "topics": [],
-              "cover": "assets/previo.jpg"
-            },
             {
               "title": "Tecnicas de Masturbación Femenina",
               "slug": "tecnicas-del-tacto",
@@ -288,22 +263,6 @@
           "cover": "assets/Como-tocar-a-una-mujer.jpg"
         },
         {
-          "title": "Placer y orgasmo femenino",
-          "slug": "respuesta-sexual-femenina",
-          "aliases": [
-            "respuesta-sexual-femenina",
-            "autoexploracion-y-masturbacion-femenina"
-          ],
-          "topics": [
-            "Excitación",
-            "lubricación",
-            "orgasmo",
-            "Educación sexual",
-            "diversidad de preferencias"
-          ],
-          "cover": "assets/topics/respuesta-sexual-femenina.svg"
-        },
-        {
           "title": "Sexo oral",
           "slug": "fundamentos-del-sexo-oral",
           "aliases": [
@@ -318,7 +277,7 @@
             "retroalimentación",
             "límites"
           ],
-          "cover": "assets/topics/fundamentos-del-sexo-oral.svg"
+          "cover": "assets/oral.jpg"
         },
         {
           "title": "Posiciones sexuales",
@@ -338,16 +297,16 @@
             "pausas",
             "bienestar"
           ],
-          "cover": "assets/topics/fundamentos-de-las-posiciones-sexuales.svg"
+          "cover": "assets/posiciones.jpg"
         }
       ]
     },
     {
       "id": "dominio",
-      "title": "Dominio sexual masculino",
+      "title": "Rendimiento sexual",
       "desc": "Control, rendimiento y salud sexual masculina.",
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
-      "cover": "assets/stages/12.svg",
+      "cover": "assets/rendimiento.jpg",
       "topics": [
         {
           "title": "Control eyaculatorio",

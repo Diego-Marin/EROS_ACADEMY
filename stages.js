@@ -64,10 +64,10 @@ function resume() {
  return null;
 }
 function stageArt(s) {return `<img class="stage-art" src="${esc(s.cover)}" alt="" width="240" height="160">`;}
-function visualCard({title,cover,number,action,progress}) {
- return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"><span class="path-no">${number}</span></span><span class="path-copy"><strong>${esc(title)}</strong>${progress?.t?bar(progress.p):''}</span></button>`;
+function visualCard({title,cover,number,action,progress,label="Curso"}) {
+ return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progress?.t?bar(progress.p):''}</span></button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,action:`data-page="s${s.id}"`,progress:stats(inStage(s.id))});}
+function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",action:`data-page="s${s.id}"`,progress:stats(inStage(s.id))});}
 function homeHtml() {
  const rec = [...new Set(recentRows().map(x => lessons.find(l => l.id === x.lesson_id).course_id))].map(id => courses.find(c => c.id === id)).filter(c=>{if(!c||!visibleCourse(c))return false;const {d,t}=stats([c]);return d>0&&d<t;}).slice(0, 4);
  return `<section class="section home-recent"><h2>Cursos iniciados</h2>${rec.length ? `<div class="path-gallery topic-gallery">${rec.map((c,i)=>visualCard({title:courseTitle(c),cover:coverOf(c),number:String(i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>` : `<div class="empty home-empty"><p>Todavía no has iniciado ningún curso.</p><button class="secondary" data-page="Camino">Explorar el camino →</button></div>`}</section>`;
@@ -76,13 +76,13 @@ function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
-function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:stats(descendantCourses(t))});}
-function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Etapa no encontrada.</div>';const plan=STUDY_PLAN[s.id]||[];
+function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,label:t.parent?"Lección":"Tema",number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:stats(descendantCourses(t))});}
+function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
- return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),number:String(plan.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
+ return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:String(plan.filter(t=>!hiddenTopic(t)).length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
- const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:coverOf(c),number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
+ const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:coverOf(c),label:t.parent?"":"Lección",number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
  return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1></section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
 }
 function progressHtml() {
