@@ -26,6 +26,23 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
+ // Drive necesita un viewport interno suficientemente grande para sus controles.
+ function driveVideo(box,src,opts,entry){
+  const wrap=make('div',{className:'eros-drive-frame'});
+  const f=frame(src.url,opts.title||'Video de Drive');
+  const shield=make('div',{className:'eros-drive-shield'});shield.setAttribute('aria-hidden','true');
+  wrap.append(f,shield);box.append(wrap);
+  const measure=()=>{
+   if(entry.dead)return;
+   const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+   const scale=Math.min(1,w/888,h/483);
+   Object.assign(f.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
+   shield.style.width=`${56*scale}px`;shield.style.height=`${56*scale}px`;
+  };
+  if('ResizeObserver' in window){entry.driveObserver=new ResizeObserver(measure);entry.driveObserver.observe(wrap)}
+  else {window.addEventListener('resize',measure);entry.driveCleanup=()=>window.removeEventListener('resize',measure)}
+  requestAnimationFrame(measure);
+ }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
  // Los tiempos internos se estiman proporcionalmente, sin modificar el archivo original.
  const parseTime = t => { const a=t.replace(',','.').split(':').map(Number); return a.reduce((v,x)=>v*60+x,0)*1000 };
@@ -61,6 +78,31 @@ const Media = (() => {
   }));
  }
 
+ // Visor modal sin Fullscreen API: conserva el mismo elemento de video y sus pistas.
+ function overlay(node, title, restore) {
+  const dlg=make('dialog',{className:'eros-overlay'});
+  dlg.setAttribute('aria-label',title);
+  const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar vista ampliada'});
+  const body=make('div',{className:'eros-overlay-body'}); body.append(node); dlg.append(body,close); document.body.append(dlg);
+  const previous=document.activeElement; const overflow=document.body.style.overflow;
+  let closed=false;
+  const finish=()=>{if(closed)return;closed=true;restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
+  dlg.addEventListener('close',finish);close.onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target===body)dlg.close()});
+  try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true})}catch(e){finish();throw e}
+  return ()=>{if(dlg.open)dlg.close();finish()};
+ }
+ function expandVideo(el,entry){
+  if(entry.close)return;
+  const anchor=document.createComment('video-position');el.before(anchor);
+  const wasPlaying=!el.paused;
+  entry.close=overlay(el,'Video ampliado',()=>{const playing=!el.paused;anchor.replaceWith(el);entry.close=null;if(!entry.dead&&playing&&el.paused)el.play().catch(()=>{})});
+  if(!entry.dead&&wasPlaying&&el.paused)el.play().catch(()=>{});
+ }
+ function zoomImage({box,asset,url,opts,entry}){
+  const img=make('img',{src:url,alt:asset.alt||opts.title||'',loading:'lazy'});
+  const btn=make('button',{type:'button',className:'eros-image-zoom',ariaLabel:'Ampliar imagen'});btn.append(img);
+  btn.onclick=()=>{if(entry.close)return;const large=make('img',{src:img.currentSrc||url,alt:img.alt});entry.close=overlay(large,'Imagen ampliada',()=>{entry.close=null})};box.append(btn);
+ }
  function timed(tag) {
   return async ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
@@ -83,6 +125,7 @@ const Media = (() => {
    [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
+   if(tag==='video'){el.classList.add('eros-video');el.setAttribute('controlsList','nofullscreen');const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Pantalla grande'});expand.onclick=()=>expandVideo(el,entry);bar.append(expand)}
    box.append(el, bar); entry.el = el; entry.flush = () => save(true);
    if(tag==='video') {
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
@@ -96,10 +139,10 @@ const Media = (() => {
  const PLAYERS = {
   video: timed('video'),
   audio: timed('audio'),
-  image: ({ box, asset, url, opts }) => box.append(make('img', { src: url, alt: asset.alt || opts.title || '', loading: 'lazy' })),
+  image: zoomImage,
   // SVG / GIF / WebP animados como imagen (sin ejecutar scripts); MP4 / WebM como bucle sin sonido.
   animation: ({ box, asset, url, opts, entry }) => {
-   if (!/\.(mp4|webm)$/i.test(asset.location.split('?')[0])) return PLAYERS.image({ box, asset, url, opts });
+   if (!/\.(mp4|webm)$/i.test(asset.location.split('?')[0])) return PLAYERS.image({ box, asset, url, opts, entry });
    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
    const v = make('video', { muted: true, loop: true, playsInline: true, controls: true, autoplay: !still, src: url });
    v.setAttribute('aria-label', asset.alt || opts.title || 'Animación'); v.dataset.loop = '1'; box.append(v); entry.el = v;
@@ -119,8 +162,9 @@ const Media = (() => {
    if (entry.dead) return;
    const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
    if (src.embed) {
-    box.append(frame(src.url, opts.title || 'Contenido de Drive'), link(src.page, 'Abrir en Google Drive'));
-    if (asset.kind === 'video') entry.note.textContent = 'Subtítulos: botón CC del reproductor de Drive. Requiere sesión de Google con acceso.';
+    if(asset.kind==='video') driveVideo(box,src,opts,entry);
+    else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
+    if (['image','animation'].includes(asset.kind)) { const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Ampliar imagen'}); expand.onclick=()=>{if(!entry.close)entry.close=overlay(frame(src.url,opts.title||'Imagen de Drive'),'Imagen ampliada',()=>{entry.close=null})};box.append(expand); }
    } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
    if (!entry.dead) host.replaceChildren(box, entry.note);
   } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=open;host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
@@ -135,7 +179,7 @@ const Media = (() => {
  // Guarda posición, detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.close?.(); active.delete(e);
+   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }

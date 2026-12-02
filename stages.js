@@ -92,5 +92,5 @@ function progressHtml() {
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Inicio' ? homeHtml() : p === 'Progreso' ? progressHtml() : p === 'Camino' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
-function mobileNav(active){const entries=[['Inicio','M3 10l9-7 9 7v10h-6v-6H9v6H3z','Inicio'],['Camino','M4 6h16M4 12h16M4 18h16','Camino']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Camino'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
+function mobileNav(active){const entries=[['Inicio','M3 10l9-7 9 7v10h-6v-6H9v6H3z','Inicio'],['Camino','M4 6h16M4 12h16M4 18h16','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Camino'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
 loadAcademy();

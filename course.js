@@ -16,7 +16,11 @@ async function loadLesson(l){
  detail[l.id]=err?{error:err.message}:{blocks:b.data,assets:Object.fromEntries(a.data.map(x=>[x.key,x]))};
  if(getRoute()?.l===l.id)render();
 }
-function getRoute(){let m=location.hash.match(/^#curso\/([\w-]+)(?:\/leccion\/([\w-]+))?$/);return m?{c:m[1],l:m[2]||null}:null}
+function directLesson(c){
+ const ms=modules.filter(m=>m.course_id===c),ls=lessons.filter(l=>l.course_id===c);
+ return ms.length===1&&ls.length===1&&ls[0].module_id===ms[0].id&&String(ms[0].title||'').startsWith('[directo] ')?ls[0]:null;
+}
+function getRoute(){let m=location.hash.match(/^#curso\/([\w-]+)(?:\/leccion\/([\w-]+))?$/);return m?{c:m[1],l:m[2]||directLesson(m[1])?.id||null}:null}
 function inCourse(){let r=getRoute();return !!(r&&courses.some(c=>c.id===r.c))}
 function leaveCourse(){if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function openCourse(id){location.hash='#curso/'+id}
@@ -66,9 +70,10 @@ function blockHtml(b,assets){
 }
 
 function lessonHtml(c,ls,l){
+ const direct=directLesson(c.id)?.id===l.id;
  let i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1],d=detail[l.id],mod=modules.find(m=>m.id===l.module_id);
  let body=!d||d.loading?'<div class="empty">Cargando lección…</div>':d.error?`<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc(l.id)}">Reintentar</button></div>`:d.blocks.map(b=>blockHtml(b,d.assets)).join('')||'<div class="empty">Esta lección aún no tiene contenido.</div>';
- return `<div class="crumbs"><button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button><span>Lección ${i+1} de ${ls.length}</span></div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(l.banner)}" alt="">`:''}<h1 class="ltitle">${esc(l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?'Desmarcar lección':'Marcar lección completada'}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
+ return `<div class="crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button><span>Lección ${i+1} de ${ls.length}</span>`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(l.banner)}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
 }
 function courseView(){
  let r=getRoute();if(!r)return '';
@@ -78,6 +83,7 @@ function courseView(){
 }
 function afterCourse(){
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
+ if(directLesson(l.course_id)?.id===l.id&&user&&!lprog[l.id])saveLesson(l.id,{});
  let d=detail[l.id];if(!d){loadLesson(l);return}
  document.querySelectorAll('#content .vhost[data-asset]').forEach(async h=>{
   let a=d.assets[h.dataset.asset],pos=`${h.dataset.b}:${a.key}`,poster;
@@ -96,7 +102,7 @@ function saveLesson(id,patch,msg){
   const {error}=await db.from('lesson_progress').upsert(row);if(error)throw error;
   if(!msg||getRoute()?.l!==id)return;
   let l=lessons.find(x=>x.id===id),c=l&&courses.find(x=>x.id===l.course_id);
-  if($('#cdone'))$('#cdone').textContent=row.done?'Desmarcar lección':'Marcar lección completada';
+  if($('#cdone')){const direct=!!l&&directLesson(l.course_id)?.id===id;$('#cdone').textContent=row.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada');}
   if($('#cstatus'))$('#cstatus').textContent=msg; if(c)$('#navigation').innerHTML=navHtml('s'+courseStageId(c));
  }).catch(e=>{if($('#cstatus'))$('#cstatus').textContent=e.message});
 }
