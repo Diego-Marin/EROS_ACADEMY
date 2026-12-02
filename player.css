@@ -54,3 +54,11 @@ dialog.eros-overlay{width:var(--overlay-w,100vw)!important;height:var(--overlay-
 dialog.eros-overlay .eros-overlay-body>video{display:block;flex:0 1 auto;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain;border-radius:0}
 .eros-cinema-button{margin-left:auto;flex:0 0 auto;max-width:100%}
 .eros-cinema-placeholder{width:100%;max-width:100%;background:#000;border-radius:12px}
+
+/* v4.26: cine horizontal, sin Fullscreen API. */
+dialog.eros-cinema .eros-overlay-body{width:var(--overlay-w);height:var(--overlay-h);inset:0;max-width:none;max-height:none;transform:none;transform-origin:center;}
+dialog.eros-cinema.eros-cinema-rotated .eros-overlay-body{width:var(--overlay-h);height:var(--overlay-w);left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%) rotate(90deg);}
+dialog.eros-cinema .eros-overlay-body>.eros-drive-frame{position:relative;flex:0 0 auto;width:min(100%,calc(var(--overlay-h) * 16 / 9));height:auto;aspect-ratio:16/9;padding:0;max-width:100%;max-height:100%;border-radius:0;overflow:hidden;contain:layout paint;}
+dialog.eros-cinema.eros-cinema-rotated .eros-overlay-body>.eros-drive-frame{width:min(100%,calc(var(--overlay-w) * 16 / 9));}
+dialog.eros-cinema .eros-drive-surface iframe{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0;min-height:0;transform:none!important;aspect-ratio:auto;border:0;display:block;}
+dialog.eros-cinema .eros-overlay-close{z-index:5;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));}

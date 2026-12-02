@@ -42,6 +42,16 @@ const Media = (() => {
   window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
   entry.driveCleanup=()=>{window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
   requestAnimationFrame(measure);
+  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
+  const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
+  cinema.onclick=()=>{
+   if(entry.close||entry.dead)return;
+   const placeholder=make('div',{className:'eros-cinema-placeholder'});
+   placeholder.style.height=`${wrap.getBoundingClientRect().height}px`;
+   wrap.before(placeholder);
+   const restore=()=>{placeholder.replaceWith(wrap);entry.close=null;requestAnimationFrame(measure)};
+   try{entry.close=overlay(wrap,opts.title||'Modo cine de Drive',restore,true);requestAnimationFrame(measure)}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine Drive:',e)}
+  };
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
  // Los tiempos internos se estiman proporcionalmente, sin modificar el archivo original.
@@ -79,23 +89,27 @@ const Media = (() => {
  }
 
  // Visor de imágenes: cuadro fijo, sin mover el reproductor de video.
- function overlay(node, title, restore) {
+ function overlay(node, title, restore, cinema = false) {
   const dlg=make('dialog',{className:'eros-overlay'});
   dlg.setAttribute('aria-label',title);
+  if(cinema)dlg.classList.add('eros-cinema');
   const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar vista ampliada'});
-  const body=make('div',{className:'eros-overlay-body'}); body.append(node); dlg.append(body,close); document.body.append(dlg);
+  const body=make('div',{className:'eros-overlay-body'}); body.append(node); if(cinema)body.append(close); dlg.append(body); if(!cinema)dlg.append(close); document.body.append(dlg);
   const previous=document.activeElement; const overflow=document.body.style.overflow;
   const viewport=window.visualViewport;
+  const mobile=cinema&&matchMedia('(pointer:coarse)').matches;
+  const orientation=screen.orientation;
+  let locked=false,closed=false;
+  const rotate=()=>{if(mobile&&orientation?.lock)try{Promise.resolve(orientation.lock('landscape')).then(()=>{if(closed){orientation.unlock?.();return}locked=true;fit()}).catch(()=>{})}catch(_){}};
   const fit=()=>{
    const w=Math.min(document.documentElement.clientWidth,viewport?.width||window.innerWidth);
    const h=Math.min(window.innerHeight,viewport?.height||window.innerHeight);
-   if(w>0&&h>0){dlg.style.setProperty('--overlay-w',`${Math.floor(w)}px`);dlg.style.setProperty('--overlay-h',`${Math.floor(h)}px`)}
+   if(w>0&&h>0){dlg.style.setProperty('--overlay-w',`${Math.floor(w)}px`);dlg.style.setProperty('--overlay-h',`${Math.floor(h)}px`);dlg.classList.toggle('eros-cinema-rotated',mobile&&h>w)}
   };
-  fit();window.addEventListener('resize',fit);viewport?.addEventListener('resize',fit);
-  let closed=false;
-  const finish=()=>{if(closed)return;closed=true;window.removeEventListener('resize',fit);viewport?.removeEventListener('resize',fit);restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
+  fit();window.addEventListener('resize',fit);viewport?.addEventListener('resize',fit);orientation?.addEventListener?.('change',fit);
+  const finish=()=>{if(closed)return;closed=true;window.removeEventListener('resize',fit);viewport?.removeEventListener('resize',fit);orientation?.removeEventListener?.('change',fit);if(locked)try{orientation.unlock()}catch(_){};restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
   dlg.addEventListener('close',finish);close.onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target===body)dlg.close()});
-  try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true});requestAnimationFrame(fit)}catch(e){finish();throw e}
+  try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true});requestAnimationFrame(fit);rotate()}catch(e){finish();throw e}
   return ()=>{if(dlg.open)dlg.close();finish()};
  }
  function zoomImage({box,asset,url,opts,entry}){
@@ -141,7 +155,7 @@ const Media = (() => {
       placeholder.replaceWith(el);entry.close=null;
       if(!entry.dead){if(Number.isFinite(position)&&Math.abs(el.currentTime-position)>0.5)try{el.currentTime=position}catch(_){};if(playing&&el.paused)el.play().catch(()=>{})}
      };
-     try{entry.close=overlay(el,opts.title||'Modo cine',restore);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(wasPlaying&&el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
+     try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(wasPlaying&&el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
     };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
