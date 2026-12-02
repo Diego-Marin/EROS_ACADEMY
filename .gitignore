@@ -1,15 +1,28 @@
-# Se ignora todo y solo se publica lo que aparece con "!"
+
+# Ignorar todo por defecto
 /*
+
+# Archivos públicos de la aplicación
 !/.gitignore
 !/index.html
 !/style.css
+!/player.css
 !/config.js
 !/app.js
 !/course.js
 !/stages.js
 !/media.js
+!/academia.json
+
+# Aplicación PWA
+!/manifest.webmanifest
+!/sw.js
+!/pwa.js
+
+# Recursos públicos
 !/assets/
-# Archivos privados, aunque estén dentro de assets/
+
+# Archivos privados
 *.sql
 *.csv
 *.zip
@@ -17,4 +30,11 @@
 *.mp4
 *.webm
 *.mp3
+*.m4a
+*.wav
+*.srt
+*.vtt
+*.env
+
+# Excepciones
 !/academia.json

@@ -1,0 +1,47 @@
+/* Reproductor EROS v4.10 */
+.eros-load{width:100%;aspect-ratio:16/9;background:#161316;color:#eee;border:1px solid #38282f;border-radius:12px;font-weight:600}
+.player video::cue{font-size:clamp(12px,2.2vw,19px);line-height:1.2;background:rgba(0,0,0,.65);color:white}
+/* Subtítulos: posición reservada mediante line:-3 en WebVTT. */
+.player video::cue{font-size:clamp(12px,2.2vw,19px);line-height:1.25;background:rgba(0,0,0,.72);color:#fff}
+
+/* v4.17: ampliación dentro de la página, sin aviso de fullscreen nativo */
+.eros-image-zoom{display:block;width:100%;border:0;padding:0;background:transparent;cursor:zoom-in}.eros-image-zoom img{display:block;width:100%;height:auto;object-fit:contain}.eros-expand{border:1px solid #49343d;background:#21191e;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
+ dialog.eros-overlay{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden;box-sizing:border-box}dialog.eros-overlay::backdrop{background:#000}.eros-overlay-body{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:auto}.eros-overlay-body video,.eros-overlay-body img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:0}.eros-overlay-close{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));z-index:2;background:#25232a;color:white;border:1px solid #666;border-radius:50%;width:44px;height:44px;padding:0;font-size:20px}.eros-overlay video::cue{font-size:clamp(14px,2.2vw,24px);background:rgba(0,0,0,.72);color:white}
+
+.eros-overlay-body iframe{width:100%;height:100%;border:0}
+
+/* Drive: viewport interno estable, sin desbordar la página. */
+.eros-drive-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:12px;min-width:0}
+.player.embed.video .eros-drive-frame iframe{position:absolute;top:0;left:0;max-width:none;max-height:none;aspect-ratio:auto;transform-origin:top left;border:0;border-radius:0;display:block}
+.eros-drive-shield{position:absolute;right:0;top:0;z-index:1;background:#181818;pointer-events:auto}
+.pnote:empty{display:none}
+
+/* v4.20: encabezado y visor adaptables al viewport real. */
+.lesson-crumbs{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lesson-crumbs button{min-width:0;flex:1 1 auto;text-align:left;overflow-wrap:anywhere;line-height:1.35}
+.lesson-crumbs span{flex:0 0 auto;white-space:nowrap;line-height:1.35}
+@media(max-width:700px),(max-width:950px) and (pointer:coarse){.lesson-crumbs{flex-direction:column;align-items:flex-start;gap:6px}.lesson-crumbs button{font-size:14px}.lesson-crumbs span{font-size:12px}}
+dialog.eros-overlay{inset:0 auto auto 0!important;width:var(--overlay-w,100vw)!important;height:var(--overlay-h,100dvh)!important;min-width:0!important;min-height:0!important;max-width:100vw!important;max-height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important;transform:none!important}
+.eros-overlay-body{display:grid;place-items:center;inset:0;min-width:0;min-height:0;overflow:hidden;padding:0}
+.eros-overlay-body>video,.eros-overlay-body>img,.eros-overlay-body>iframe{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain;box-sizing:border-box}
+.eros-overlay-close{z-index:5}
+
+/* v4.22: limitar el iframe escalado al cuadro visual, sin alterar su viewport interno */
+.eros-drive-frame{width:100%;max-width:100%;min-width:0;contain:layout paint;isolation:isolate}
+.player.embed.video .eros-drive-frame iframe{max-width:none;max-height:none;min-width:0;min-height:0}
+.player{min-width:0;max-width:100%}
+.player iframe:not(.eros-drive-frame iframe){max-width:100%;min-width:0}
+@media(max-width:700px),(max-width:950px) and (pointer:coarse){.eros-overlay-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.eros-overlay-body>video,.eros-overlay-body>img,.eros-overlay-body>iframe{min-width:0;min-height:0}.eros-image-zoom{max-width:100%;min-width:0}}
+
+/* v4.23: visor de imágenes y video nativo, sin rejillas de tamaño intrínseco. */
+dialog.eros-overlay{width:var(--overlay-w,100vw)!important;height:var(--overlay-h,100vh)!important;max-width:100%!important;max-height:100%!important;inset:0 auto auto 0!important;overflow:hidden!important;box-sizing:border-box}
+.eros-overlay-body{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0;padding:0}
+.eros-overlay-body>img{display:block;flex:0 1 auto;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain}
+.eros-overlay-body>iframe{display:block;flex:1 1 0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;border:0}
+.eros-drive-frame{position:relative;display:block;aspect-ratio:auto;height:0;padding-bottom:56.25%;contain:none;overflow:hidden;isolation:isolate}
+.eros-drive-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.eros-drive-shield[hidden]{display:none!important}
+@media(max-width:700px),(hover:none) and (pointer:coarse){
+ .player.embed.video .eros-drive-frame iframe{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;transform:none!important}
+ .eros-drive-shield{display:none!important}
+}
