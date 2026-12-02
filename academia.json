@@ -6,7 +6,7 @@
     {
       "id": "atraccion",
       "title": "Atracción y seducción",
-      "desc": "Atracción, coqueteo y lenguaje corporal.",
+      "desc": "Psicología, confianza, atracción y conexión interpersonal.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
       "topics": [
@@ -14,88 +14,29 @@
           "title": "Comprender a las mujeres",
           "slug": "comprender-las-mujeres",
           "aliases": [],
+          "cover": "assets/comprender.jpg",
           "topics": [
             {
-              "title": "Perspectiva femenina y límites",
+              "title": "Psicología de la atracción",
               "slug": "individualidad-y-perspectiva-femenina",
               "aliases": [
                 "individualidad-y-perspectiva-femenina",
-                "necesidades-y-limites"
+                "necesidades-y-limites",
+                "psicologia-de-la-atraccion"
               ],
               "topics": [
-                "Diversidad de experiencias",
-                "evitar estereotipos",
-                "Escucha",
-                "autonomía",
-                "preferencias"
+                "Fundamentos psicológicos de la atracción",
+                "Atracción física, emocional e intelectual",
+                "Preferencias individuales",
+                "Personalidad y autenticidad",
+                "Elección de pareja",
+                "Compatibilidad",
+                "Mitos y estereotipos"
               ],
-              "cover": "assets/comprender.jpg"
+              "cover": "assets/psicologia.jpg"
             },
             {
-              "title": "Inteligencia y conexión emocional",
-              "slug": "inteligencia-emocional",
-              "aliases": [
-                "inteligencia-emocional",
-                "conexion-emocional",
-                "comunicacion-asertiva"
-              ],
-              "topics": [
-                "Empatía",
-                "validación",
-                "regulación",
-                "Vulnerabilidad gradual",
-                "empatía",
-                "confianza",
-                "Necesidades",
-                "límites",
-                "desacuerdos"
-              ],
-              "cover": "assets/topics/inteligencia-emocional.svg"
-            },
-            {
-              "title": "Estilos de apego",
-              "slug": "estilos-de-apego",
-              "aliases": [
-                "estilos-de-apego",
-                "apego-y-seguridad-emocional"
-              ],
-              "topics": [
-                "Seguridad",
-                "ansiedad",
-                "evitación",
-                "Autonomía",
-                "confianza",
-                "vínculos"
-              ],
-              "cover": "assets/topics/estilos-de-apego.svg"
-            },
-            {
-              "title": "Relaciones conscientes",
-              "slug": "compatibilidad-y-eleccion-mutua",
-              "aliases": [
-                "compatibilidad-y-eleccion-mutua",
-                "conflictos-y-reparacion",
-                "relaciones-a-largo-plazo",
-                "cerrar-ciclos"
-              ],
-              "topics": [
-                "Valores",
-                "expectativas",
-                "proyectos",
-                "Escucha",
-                "acuerdos",
-                "responsabilidad",
-                "Deseo",
-                "intimidad",
-                "cambios vitales",
-                "Separaciones",
-                "duelo",
-                "límites"
-              ],
-              "cover": "assets/topics/compatibilidad-y-eleccion-mutua.svg"
-            },
-            {
-              "title": "Intimidad y deseo",
+              "title": "Comprender el deseo femenino",
               "slug": "deseo-y-respuesta-sexual",
               "aliases": [
                 "deseo-y-respuesta-sexual",
@@ -106,28 +47,36 @@
                 "higiene-y-prevencion-de-its"
               ],
               "topics": [
+                "Psicología del deseo",
                 "Deseo espontáneo y responsivo",
-                "contexto",
-                "Confianza",
-                "cercanía",
-                "vulnerabilidad",
-                "Acuerdos",
-                "límites",
-                "cambios de opinión",
-                "Retroalimentación",
-                "preferencias",
-                "consentimiento",
-                "Protección",
-                "pruebas de ITS",
-                "anticoncepción",
-                "Barreras",
-                "cuidados",
-                "salud sexual"
+                "Factores de excitación e inhibición",
+                "Influencia del contexto emocional",
+                "Confianza e intimidad",
+                "Preferencias sexuales",
+                "Comunicación del deseo",
+                "Consentimiento y autonomía",
+                "Salud y seguridad sexual"
               ],
-              "cover": "assets/comprender.jpg"
+              "cover": "assets/deseo.jpg"
+            },
+            {
+              "title": "Comunicación y señales de interés",
+              "slug": "comunicacion-y-senales-de-interes",
+              "aliases": [],
+              "topics": [
+                "Comunicación verbal y no verbal",
+                "Lenguaje corporal",
+                "Señales de interés romántico",
+                "Reciprocidad",
+                "Señales ambiguas",
+                "Escucha activa",
+                "Expresión de preferencias",
+                "Reconocer el desinterés",
+                "Límites y rechazo"
+              ],
+              "cover": "assets/comunicacion.jpg"
             }
-          ],
-          "cover": "assets/comprender.jpg"
+          ]
         },
         {
           "title": "Mentalidad y confianza",
