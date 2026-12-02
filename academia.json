@@ -8,7 +8,7 @@
       "title": "Atracción y seducción",
       "desc": "Atracción, coqueteo y lenguaje corporal.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
-      "cover": "assets/stages/03.svg",
+      "cover": "assets/atraccion.jpg",
       "topics": [
         {
           "title": "Mentalidad y confianza",
@@ -253,7 +253,7 @@
       "title": "El arte del placer",
       "desc": "Tacto, anatomía, placer y bienestar compartido.",
       "icon": "M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1-3a1.5 1.5 0 012.5-1L8 13",
-      "cover": "assets/stages/08.svg",
+      "cover": "assets/placer.webp",
       "topics": [
         {
           "title": "Como tocar a una Mujer",

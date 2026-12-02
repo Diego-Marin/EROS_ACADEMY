@@ -34,9 +34,10 @@ function courseCards(q='', collection=courses){
   let ls=lessons.filter(l=>l.course_id===c.id),n=ls.filter(l=>lprog[l.id]?.done).length;
   return `<div class="course-tile"><button class="tile" data-course="${esc(c.id)}"><img class="cover" src="${esc(coverOf(c))}" alt=""><strong>${esc(courseTitle(c))}</strong><p class="detail">${esc(c.description)}</p>${ls.length?`<div class="bar"><i style="width:${n/ls.length*100}%"></i></div><p class="detail">${n} de ${ls.length} lecciones</p>`:''}</button></div>`}).join('');
 }
+function lessonImagePath(path){return String(path||'').replace(/^\/(?=assets\/)/,'')}
 function lessonCard(l,n){
  let d=lprog[l.id]?.done,f=formats(l),tick=d?'<i class="tick">✓</i>':'',num=`<span class="num">${String(n).padStart(2,'0')}</span>`;
- let cover=l.cover?`<div class="coverwrap"><img class="cover" src="${esc(l.cover)}" alt="">${num}${tick}</div>`:`<div class="lcover" style="--n:${n}"><span>${String(n).padStart(2,'0')}</span>${tick}</div>`;
+ let cover=l.cover?`<div class="coverwrap"><img class="cover" src="${esc(lessonImagePath(l.cover))}" alt="">${num}${tick}</div>`:`<div class="lcover" style="--n:${n}"><span>${String(n).padStart(2,'0')}</span>${tick}</div>`;
  return `<button class="tile lcard${d?' done':''}" data-lesson="${esc(l.id)}">${cover}<strong>${esc(l.title)}</strong><p class="detail">${esc(l.subtitle)}</p><p class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</p></button>`;
 }
 function groups(c,ls,all){
@@ -73,7 +74,7 @@ function lessonHtml(c,ls,l){
  const direct=directLesson(c.id)?.id===l.id;
  let i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1],d=detail[l.id],mod=modules.find(m=>m.id===l.module_id);
  let body=!d||d.loading?'<div class="empty">Cargando lección…</div>':d.error?`<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc(l.id)}">Reintentar</button></div>`:d.blocks.map(b=>blockHtml(b,d.assets)).join('')||'<div class="empty">Esta lección aún no tiene contenido.</div>';
- return `<div class="crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button><span>Lección ${i+1} de ${ls.length}</span>`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(l.banner)}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
+ return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button><span>Lección ${i+1} de ${ls.length}</span>`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(lessonImagePath(l.banner))}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
 }
 function courseView(){
  let r=getRoute();if(!r)return '';

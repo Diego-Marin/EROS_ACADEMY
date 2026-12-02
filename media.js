@@ -85,8 +85,11 @@ const Media = (() => {
   const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar vista ampliada'});
   const body=make('div',{className:'eros-overlay-body'}); body.append(node); dlg.append(body,close); document.body.append(dlg);
   const previous=document.activeElement; const overflow=document.body.style.overflow;
+  const viewport=window.visualViewport;
+  const fit=()=>{dlg.style.setProperty('--overlay-w',`${viewport?.width||window.innerWidth}px`);dlg.style.setProperty('--overlay-h',`${viewport?.height||window.innerHeight}px`)};
+  fit();window.addEventListener('resize',fit);viewport?.addEventListener('resize',fit);
   let closed=false;
-  const finish=()=>{if(closed)return;closed=true;restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
+  const finish=()=>{if(closed)return;closed=true;window.removeEventListener('resize',fit);viewport?.removeEventListener('resize',fit);restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
   dlg.addEventListener('close',finish);close.onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target===body)dlg.close()});
   try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true})}catch(e){finish();throw e}
   return ()=>{if(dlg.open)dlg.close();finish()};
