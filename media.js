@@ -32,15 +32,18 @@ const Media = (() => {
   const f=frame(src.url,opts.title||'Video de Drive');
   const shield=make('div',{className:'eros-drive-shield'});shield.setAttribute('aria-hidden','true');
   wrap.append(f,shield);box.append(wrap);
+  // En equipos táctiles usar el tamaño real del iframe, sin transformar su superficie.
+  const mobile=window.matchMedia('(max-width: 700px), (hover: none) and (pointer: coarse)');
   const measure=()=>{
    if(entry.dead)return;
    const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+   if(mobile.matches){Object.assign(f.style,{width:'100%',height:'100%',transform:'none'});shield.hidden=true;return;}
    const scale=Math.min(1,w/888,h/483);
    Object.assign(f.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
-   shield.style.width=`${56*scale}px`;shield.style.height=`${56*scale}px`;
+   shield.hidden=false;shield.style.width=`${56*scale}px`;shield.style.height=`${56*scale}px`;
   };
   if('ResizeObserver' in window){entry.driveObserver=new ResizeObserver(measure);entry.driveObserver.observe(wrap)}
-  else {window.addEventListener('resize',measure);entry.driveCleanup=()=>window.removeEventListener('resize',measure)}
+  window.addEventListener('resize',measure);entry.driveCleanup=()=>window.removeEventListener('resize',measure);
   requestAnimationFrame(measure);
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
@@ -78,7 +81,7 @@ const Media = (() => {
   }));
  }
 
- // Visor modal sin Fullscreen API: conserva el mismo elemento de video y sus pistas.
+ // Visor de imágenes: cuadro fijo, sin mover el reproductor de video.
  function overlay(node, title, restore) {
   const dlg=make('dialog',{className:'eros-overlay'});
   dlg.setAttribute('aria-label',title);
@@ -86,20 +89,17 @@ const Media = (() => {
   const body=make('div',{className:'eros-overlay-body'}); body.append(node); dlg.append(body,close); document.body.append(dlg);
   const previous=document.activeElement; const overflow=document.body.style.overflow;
   const viewport=window.visualViewport;
-  const fit=()=>{dlg.style.setProperty('--overlay-w',`${viewport?.width||window.innerWidth}px`);dlg.style.setProperty('--overlay-h',`${viewport?.height||window.innerHeight}px`)};
+  const fit=()=>{
+   const w=Math.min(document.documentElement.clientWidth,viewport?.width||window.innerWidth);
+   const h=Math.min(window.innerHeight,viewport?.height||window.innerHeight);
+   if(w>0&&h>0){dlg.style.setProperty('--overlay-w',`${Math.floor(w)}px`);dlg.style.setProperty('--overlay-h',`${Math.floor(h)}px`)}
+  };
   fit();window.addEventListener('resize',fit);viewport?.addEventListener('resize',fit);
   let closed=false;
   const finish=()=>{if(closed)return;closed=true;window.removeEventListener('resize',fit);viewport?.removeEventListener('resize',fit);restore?.();document.body.style.overflow=overflow;dlg.remove();if(previous?.isConnected)previous.focus({preventScroll:true})};
   dlg.addEventListener('close',finish);close.onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target===body)dlg.close()});
-  try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true})}catch(e){finish();throw e}
+  try{dlg.showModal();document.body.style.overflow='hidden';close.focus({preventScroll:true});requestAnimationFrame(fit)}catch(e){finish();throw e}
   return ()=>{if(dlg.open)dlg.close();finish()};
- }
- function expandVideo(el,entry){
-  if(entry.close)return;
-  const anchor=document.createComment('video-position');el.before(anchor);
-  const wasPlaying=!el.paused;
-  entry.close=overlay(el,'Video ampliado',()=>{const playing=!el.paused;anchor.replaceWith(el);entry.close=null;if(!entry.dead&&playing&&el.paused)el.play().catch(()=>{})});
-  if(!entry.dead&&wasPlaying&&el.paused)el.play().catch(()=>{});
  }
  function zoomImage({box,asset,url,opts,entry}){
   const img=make('img',{src:url,alt:asset.alt||opts.title||'',loading:'lazy'});
@@ -128,7 +128,7 @@ const Media = (() => {
    [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
-   if(tag==='video'){el.classList.add('eros-video');el.setAttribute('controlsList','nofullscreen');const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Pantalla grande'});expand.onclick=()=>expandVideo(el,entry);bar.append(expand)}
+   // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
    box.append(el, bar); entry.el = el; entry.flush = () => save(true);
    if(tag==='video') {
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
