@@ -45,3 +45,12 @@ dialog.eros-overlay{width:var(--overlay-w,100vw)!important;height:var(--overlay-
  .player.embed.video .eros-drive-frame iframe{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;transform:none!important}
  .eros-drive-shield{display:none!important}
 }
+
+/* v4.25: superficie Drive escalada y recortada en todos los dispositivos. */
+.player.embed.video .eros-drive-frame{position:relative;width:100%;max-width:100%;height:0;padding-bottom:56.25%;overflow:hidden;contain:layout paint;isolation:isolate}
+.eros-drive-surface{position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden}
+.player.embed.video .eros-drive-frame .eros-drive-surface iframe{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0;min-height:0;transform:none!important;aspect-ratio:auto;border:0;border-radius:0}
+/* Cine: diálogo dentro de la aplicación, no Fullscreen API. */
+dialog.eros-overlay .eros-overlay-body>video{display:block;flex:0 1 auto;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain;border-radius:0}
+.eros-cinema-button{margin-left:auto;flex:0 0 auto;max-width:100%}
+.eros-cinema-placeholder{width:100%;max-width:100%;background:#000;border-radius:12px}

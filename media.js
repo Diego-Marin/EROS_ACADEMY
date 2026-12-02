@@ -26,24 +26,21 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
- // Drive necesita un viewport interno suficientemente grande para sus controles.
+ // Drive: viewport interno estable, dentro de una superficie recortada.
  function driveVideo(box,src,opts,entry){
   const wrap=make('div',{className:'eros-drive-frame'});
+  const surface=make('div',{className:'eros-drive-surface'});
   const f=frame(src.url,opts.title||'Video de Drive');
-  const shield=make('div',{className:'eros-drive-shield'});shield.setAttribute('aria-hidden','true');
-  wrap.append(f,shield);box.append(wrap);
-  // En equipos táctiles usar el tamaño real del iframe, sin transformar su superficie.
-  const mobile=window.matchMedia('(max-width: 700px), (hover: none) and (pointer: coarse)');
+  surface.append(f);wrap.append(surface);box.append(wrap);
   const measure=()=>{
    if(entry.dead)return;
    const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
-   if(mobile.matches){Object.assign(f.style,{width:'100%',height:'100%',transform:'none'});shield.hidden=true;return;}
    const scale=Math.min(1,w/888,h/483);
-   Object.assign(f.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
-   shield.hidden=false;shield.style.width=`${56*scale}px`;shield.style.height=`${56*scale}px`;
+   Object.assign(surface.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
   };
   if('ResizeObserver' in window){entry.driveObserver=new ResizeObserver(measure);entry.driveObserver.observe(wrap)}
-  window.addEventListener('resize',measure);entry.driveCleanup=()=>window.removeEventListener('resize',measure);
+  window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
+  entry.driveCleanup=()=>{window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
   requestAnimationFrame(measure);
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
@@ -131,6 +128,21 @@ const Media = (() => {
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
    box.append(el, bar); entry.el = el; entry.flush = () => save(true);
    if(tag==='video') {
+    const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
+    bar.append(cinema);
+    cinema.onclick=()=>{
+     if(entry.close||entry.dead)return;
+     const placeholder=make('div',{className:'eros-cinema-placeholder'});
+     placeholder.style.height=`${el.getBoundingClientRect().height}px`;
+     const wasPlaying=!el.paused;const time=el.currentTime;
+     el.before(placeholder);
+     const restore=()=>{
+      const playing=!el.paused;const position=el.currentTime;
+      placeholder.replaceWith(el);entry.close=null;
+      if(!entry.dead){if(Number.isFinite(position)&&Math.abs(el.currentTime-position)>0.5)try{el.currentTime=position}catch(_){};if(playing&&el.paused)el.play().catch(()=>{})}
+     };
+     try{entry.close=overlay(el,opts.title||'Modo cine',restore);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(wasPlaying&&el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
+    };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
