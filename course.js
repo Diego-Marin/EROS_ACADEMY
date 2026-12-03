@@ -1,4 +1,4 @@
-let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve(),season={};
+let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve(),season={},pendingLesson=new Set(),pendingDone=new Set();
 // Tipos de bloque: etiqueta visible. Un tipo nuevo sin etiqueta se muestra como lectura simple.
 const BLOCK_LABEL={intro:'Concepto',perspective:'Perspectivas',variation:'Variación',practice:'Práctica',text:'Lectura',video:'Video',audio:'Audio',image:'Ilustraciones',animation:'Animación',gallery:'Galería',document:'Documento',application:'Aplicación'};
 const FORMAT={text:'☰ Lectura',video:'▶ Video',audio:'♪ Audio',image:'▧ Imágenes',animation:'◐ Animación',document:'▤ Documento'};
@@ -32,13 +32,13 @@ const coverOf=c=>courseTopic(c)?.cover||c.cover||stageOf(courseStageId(c))?.cove
 function courseCards(q='', collection=courses){
  return collection.filter(c=>!q||`${c.title} ${c.description}`.toLowerCase().includes(q)).map(c=>{
   let ls=lessons.filter(l=>l.course_id===c.id),n=ls.filter(l=>lprog[l.id]?.done).length;
-  return `<div class="course-tile"><button class="tile" data-course="${esc(c.id)}"><img class="cover" src="${esc(coverOf(c))}" alt=""><strong>${esc(courseTitle(c))}</strong><p class="detail">${esc(c.description)}</p>${ls.length?`<div class="bar"><i style="width:${n/ls.length*100}%"></i></div><p class="detail">${n} de ${ls.length} lecciones</p>`:''}</button></div>`}).join('');
+  return `<div class="course-tile"><button class="tile" data-course="${esc(c.id)}"><img class="cover" src="${esc(coverOf(c))}" alt=""><strong>${esc(courseTitle(c))}</strong><p class="detail">${esc(c.description)}</p>${progressMarkup(lessonStats(ls))}</button></div>`}).join('');
 }
 function lessonImagePath(path){return String(path||'').replace(/^\/(?=assets\/)/,'')}
 function lessonCard(l,n,showLabel=true){
  const d=lprog[l.id]?.done,f=formats(l),tick=d?'<i class="tick" aria-label="Completada">✓</i>':'',label=showLabel?`<span class="card-ribbon">Lección ${n}</span>`:'';
  const cover=l.cover?`<img class="stage-art" src="${esc(lessonImagePath(l.cover))}" alt="">`:'<span class="lesson-placeholder" aria-hidden="true">◇</span>';
- return `<button class="path-card lesson-path-card${d?' done':''}" data-lesson="${esc(l.id)}"><span class="path-visual">${cover}${tick}</span><span class="path-copy">${label}<strong>${esc(l.title)}</strong>${l.subtitle?`<span class="detail">${esc(l.subtitle)}</span>`:''}${f||l.duration_min?`<span class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</span>`:''}</span></button>`;
+ return `<button class="path-card lesson-path-card${d?' done':''}" data-lesson="${esc(l.id)}"><span class="path-visual">${cover}${tick}</span><span class="path-copy">${label}<strong>${esc(l.title)}</strong>${l.subtitle?`<span class="detail">${esc(l.subtitle)}</span>`:''}${f||l.duration_min?`<span class="badges">${f}${l.duration_min?`${f?' · ':''}${l.duration_min} min`:''}</span>`:''}${progressMarkup(lessonStats([l]))}</span></button>`;
 }
 function groups(c,ls,all){
  let g=modules.filter(m=>m.course_id===c.id).map(m=>({title:m.title,a:ls.filter(l=>l.module_id===m.id)})),rest=ls.filter(l=>!modules.some(m=>m.id===l.module_id));
@@ -50,9 +50,9 @@ function courseHtml(c,ls){
  const gs=groups(c,ls,true),done=ls.filter(l=>lprog[l.id]?.done).length,num=new Map(ls.map((l,i)=>[l.id,i+1]));
  let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
  const g=gs[i];
- const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${x.a.length?`<div class="bar"><i style="width:${n/x.a.length*100}%"></i></div>`:''}</button>`}).join('')}</div>`:'';
+ const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${progressMarkup(lessonStats(x.a))}</button>`}).join('')}</div>`:'';
  const body=g&&g.a.length?`<div class="grid lessons ${c.slug==='tecnicas-del-tacto'?'technique-grid':'lesson-list'}">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
- return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${ls.length?`<div class="bar wide"><i style="width:${done/ls.length*100}%"></i></div><p class="detail">${done} de ${ls.length} lecciones completadas</p>`:''}</section>${tabs}<section class="section">${body}</section>`;
+ return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${progressMarkup(lessonStats(ls),'summary-progress')}</section>${tabs}<section class="section">${body}</section>`;
 }
 function paras(s){
  let out='',ul=[];const flush=()=>{if(ul.length){out+=`<ul>${ul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;ul=[]}};
@@ -70,11 +70,13 @@ function blockHtml(b,assets){
  return `<section class="block ${esc(b.type)}">${b.title?`<h3>${esc(b.title)}</h3>`:''}${slots}${text}${b.tip?`<div class="callout"><strong>Ojo</strong>${paras(b.tip)}</div>`:''}${b.why?`<div class="callout"><strong>¿Por qué?</strong>${paras(b.why)}</div>`:''}</section>`;
 }
 
+function completionLabel(l){return lprog[l.id]?.done?'✓ Lección completada · Desmarcar':'Marcar lección como completada';}
+function completionControl(l){return `<div class="lesson-completion" id="lessonCompletion">${progressMarkup(lessonStats([l]))}<button class="primary completion-button${lprog[l.id]?.done?' completed':''}" id="cdone" data-done="${esc(l.id)}" aria-pressed="${!!lprog[l.id]?.done}" ${pendingDone.has(user?.id+':'+l.id)?'disabled':''}>${completionLabel(l)}</button></div>`;}
 function lessonHtml(c,ls,l){
  const direct=directLesson(c.id)?.id===l.id;
  let i=ls.indexOf(l),prev=ls[i-1],next=ls[i+1],d=detail[l.id],mod=modules.find(m=>m.id===l.module_id);
  let body=!d||d.loading?'<div class="empty">Cargando lección…</div>':d.error?`<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc(l.id)}">Reintentar</button></div>`:d.blocks.map(b=>blockHtml(b,d.assets)).join('')||'<div class="empty">Esta lección aún no tiene contenido.</div>';
- return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button>${courseTopic(c)?.parent?'':`<span>Lección ${i+1} de ${ls.length}</span>`}`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(lessonImagePath(l.banner))}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p>${body}<p id="cstatus" role="status"></p><div class="lactions"><button class="primary" id="cdone" data-done="${esc(l.id)}">${lprog[l.id]?.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada')}</button></div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
+ return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button>${courseTopic(c)?.parent?'':`<span>Lección ${i+1} de ${ls.length}</span>`}`}</div><div class="llayout"><article class="lmain">${l.banner?`<img class="lbanner" src="${esc(lessonImagePath(l.banner))}" alt="">`:''}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p><div id="lessonProgressTop">${progressMarkup(lessonStats([l]),'summary-progress')}</div>${body}<p id="cstatus" role="status"></p><div class="lactions">${completionControl(l)}</div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
 }
 function courseView(){
  let r=getRoute();if(!r)return '';
@@ -94,20 +96,40 @@ function afterCourse(){
  });
 }
 // Las escrituras van en cola para que posición, nota y avance no se pisen.
+function refreshLessonProgress(id,msg){
+ const route=getRoute(),c=courses.find(x=>x.id===route?.c);
+ if(route?.l===id){
+  const l=lessons.find(x=>x.id===id);
+  if(l&&$('#lessonCompletion'))$('#lessonCompletion').outerHTML=completionControl(l);
+  if(l&&$('#lessonProgressTop'))$('#lessonProgressTop').innerHTML=progressMarkup(lessonStats([l]),'summary-progress');
+  if($('#cstatus'))$('#cstatus').textContent=msg||'';
+  if(c)$('#navigation').innerHTML=navHtml('s'+courseStageId(c));
+ }else if(!route?.l){render();}
+ else if(c){$('#navigation').innerHTML=navHtml('s'+courseStageId(c));}
+}
 function saveLesson(id,patch,msg){
  if(!user)return;
- const uid=user.id,old=lprog[id]||{};
- const row={user_id:uid,lesson_id:id,done:old.done||false,note:old.note||'',...patch,positions:{...old.positions,...patch.positions},updated_at:new Date().toISOString()};
- lprog[id]=row;
+ const uid=user.id,token=uid+':'+id,manual=Object.hasOwn(patch,'done'),initial=!Object.keys(patch).length;
+ if(initial&&(lprog[id]||pendingLesson.has(token)))return;
+ if(manual&&pendingDone.has(token))return;
+ if(initial)pendingLesson.add(token);
+ if(manual){pendingDone.add(token);if($('#cdone'))$('#cdone').disabled=true;}
  queue=queue.then(async()=>{
+  if(user?.id!==uid)return;
+  const old=lprog[id]||{};
+  const row={user_id:uid,lesson_id:id,done:old.done||false,note:old.note||'',...patch,positions:{...old.positions,...patch.positions},updated_at:new Date().toISOString()};
   const {error}=await db.from('lesson_progress').upsert(row);if(error)throw error;
-  if(!msg||getRoute()?.l!==id)return;
-  let l=lessons.find(x=>x.id===id),c=l&&courses.find(x=>x.id===l.course_id);
-  if($('#cdone')){const direct=!!l&&directLesson(l.course_id)?.id===id;$('#cdone').textContent=row.done?(direct?'Desmarcar curso':'Desmarcar lección'):(direct?'Marcar curso completado':'Marcar lección completada');}
-  if($('#cstatus'))$('#cstatus').textContent=msg; if(c)$('#navigation').innerHTML=navHtml('s'+courseStageId(c));
- }).catch(e=>{if($('#cstatus'))$('#cstatus').textContent=e.message});
+  if(user?.id===uid)lprog[id]=row;
+ }).then(()=>{
+  if(initial)pendingLesson.delete(token);if(manual)pendingDone.delete(token);
+  if(manual&&user?.id===uid)refreshLessonProgress(id,msg);
+ }).catch(e=>{
+  if(initial)pendingLesson.delete(token);if(manual)pendingDone.delete(token);
+  if(user?.id===uid&&manual)refreshLessonProgress(id,'No se guardó el avance. Intenta nuevamente. '+e.message);
+  else console.warn('Avance:',e);
+ });
 }
-function syncRoute(){const p=location.hash.slice(1);if(p==='Cursos'){go('Inicio');return}if(!getRoute()) page=isPage(p)||p==='Biblioteca'?p:'Inicio'; render();scrollTo(0,0);document.querySelector('main').scrollTop=0}
+function syncRoute(){const p=location.hash.slice(1);if(p==='Inicio'||p==='Camino'||!p){history.replaceState(null,'',location.pathname+location.search+'#Cursos');page='Cursos';}else if(!getRoute()) page=isPage(p)||p==='Biblioteca'?p:'Cursos'; render();scrollTo(0,0);document.querySelector('main').scrollTop=0}
 addEventListener('hashchange',syncRoute);
 $('#logout').addEventListener('click',()=>{courses=[];modules=[];lessons=[];detail={};lprog={};leaveCourse()});
 document.addEventListener('click',e=>{
@@ -115,7 +137,7 @@ document.addEventListener('click',e=>{
  if(d.course)openCourse(d.course);
  if(d.lesson)openLesson(d.lesson);
  if(d.start!==undefined)startCourse();
- if(d.back){const c=courses.find(x=>x.id===getRoute()?.c);go(c?courseBackPage(c):'Inicio')}
+ if(d.back){const c=courses.find(x=>x.id===getRoute()?.c);go(c?courseBackPage(c):'Cursos')}
  if(d.season!==undefined){let r=getRoute();if(r){season[r.c]=+d.season;render()}}
  if(d.retry){delete detail[d.retry];render()}
  if(d.done)saveLesson(d.done,{done:!lprog[d.done]?.done},'Avance guardado.');

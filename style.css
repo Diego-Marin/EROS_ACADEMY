@@ -232,3 +232,18 @@ main{padding-top:84px}.path-root{margin-top:0}.path-meta{justify-content:flex-en
  .technique-grid .path-copy strong{font-size:14px}
  .card-ribbon{font-size:10px;padding:4px 7px}
 }
+
+/* v4.30 · Progreso real por lección */
+.study-progress{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;margin-top:5px;text-align:left}
+.study-progress-head{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0}
+.study-progress-count{font-size:11px;color:#bbaeb4;font-weight:500;overflow-wrap:anywhere}
+.study-progress .study-percent{font-size:14px;line-height:1.1;color:#ff8b9c;font-weight:750;flex:none;font-variant-numeric:tabular-nums}
+.study-track{display:block;width:100%;height:7px;border-radius:20px;background:#38282f;overflow:hidden}
+.study-track>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c92544,#ff6179);transition:width .35s ease}
+.study-progress.is-complete .study-track>span{background:#39b987}
+.study-progress.is-complete .study-percent,.study-progress.is-complete .study-progress-count,.nav-percent.is-complete{color:#70d9ad}
+.summary-progress{max-width:460px;margin:12px 0 16px}.summary-progress .study-track{height:10px}.summary-progress .study-percent{font-size:19px}.summary-progress .study-progress-count{font-size:13px}
+nav#navigation .nav-percent{font-size:11px;color:#ff8b9c;font-variant-numeric:tabular-nums;flex:none}
+.lesson-completion{display:flex;flex-direction:column;gap:12px;width:min(100%,460px)}.lesson-completion .completion-button{width:100%;white-space:normal}.completion-button.completed{background:#183b30;color:#a8f1ce;border:1px solid #39775c}.completion-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:700px),(max-width:950px) and (pointer:coarse){.study-progress-count{font-size:10px}.study-progress .study-percent{font-size:13px}.study-track{height:6px}.summary-progress .study-percent{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.study-track>span{transition:none}}

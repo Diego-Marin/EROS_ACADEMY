@@ -1,8 +1,8 @@
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let academyState = "loading", academyError = "";
-let db = null, user = null, files = [], progress = {}, page = 'Inicio', cat = null, current = null;
+let db = null, user = null, files = [], progress = {}, page = 'Cursos', cat = null, current = null;
 const config = window.EROS_CONFIG || {}; const configured = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase);
-function go(p) { page = p === 'Cursos' ? 'Inicio' : p; cat = null; if(location.hash !== '#'+page) location.hash = '#'+page; else render(); }
+function go(p) { page = (p === 'Inicio' || p === 'Camino') ? 'Cursos' : p; cat = null; if(location.hash !== '#'+page) location.hash = '#'+page; else render(); }
 function setAccount(n, sub) { $('#account').innerHTML = n ? `<span class="avatar">${esc(n.charAt(0).toUpperCase())}</span><span class="pname"><strong>${esc(n)}</strong><small>${esc(sub || 'Miembro')}</small></span><span class="chev">⌄</span>` : '' }
 function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')[0] || ''; return n.charAt(0).toUpperCase() + n.slice(1) }
 function render() {

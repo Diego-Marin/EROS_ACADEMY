@@ -38,20 +38,49 @@ const svgIcon = (d, s = 20) => `<svg class="ico" width="${s}" height="${s}" view
 const topicRoute = p => {const m=/^tema\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([a-z0-9-]+)$/.exec(p);if(!m)return null;const pair=TOPIC_ALIASES[m[2]],topic=pair&&TOPIC_INDEX[pair[1]];return topic&&topic.area===m[1]?{id:topic.area,topic}:null;};
 const topicPage = t => `tema/${t.area}/${t.slug}`;
 const parentPage = t => t.parent ? topicPage(TOPIC_INDEX[t.parent]) : 's'+t.area;
-const courseBackPage = c => {const t=courseTopic(c);return t?(t.children.length?topicPage(t):parentPage(t)):(stageOf(courseStageId(c))?'s'+courseStageId(c):'Inicio');};
-const courseBackTitle = c => {const t=courseTopic(c);return t?(t.children.length?t.title:t.parent?TOPIC_INDEX[t.parent].title:stageOf(t.area)?.title):stageOf(courseStageId(c))?.title||'El camino';};
-const isPage = p => !!topicRoute(p) || p === 'Inicio' || p === 'Progreso' || p === 'Camino' || (/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(p) && !!stageOf(p.slice(1)));
+const courseBackPage = c => {const t=courseTopic(c);return t?(t.children.length?topicPage(t):parentPage(t)):(stageOf(courseStageId(c))?'s'+courseStageId(c):'Cursos');};
+const courseBackTitle = c => {const t=courseTopic(c);return t?(t.children.length?t.title:t.parent?TOPIC_INDEX[t.parent].title:stageOf(t.area)?.title):stageOf(courseStageId(c))?.title||'Cursos';};
+const isPage = p => !!topicRoute(p) || p === 'Cursos' || p === 'Progreso' || (/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(p) && !!stageOf(p.slice(1)));
 
 const inStage = id => courses.filter(c => visibleCourse(c) && courseStageId(c) === stageId(id));
-function stats(cs) { let t = 0, d = 0; cs.forEach(c => lessons.forEach(l => { if (l.course_id === c.id) { t++; if (lprog[l.id]?.done) d++ } })); return { t, d, p: t ? d / t * 100 : 0 } }
-const bar = (p, cls = '') => `<div class="bar ${cls}"><i style="width:${p}%"></i></div>`;
+// Las lecciones reales pesan igual dentro de su curso de contenido.
+function lessonStats(ls) {
+ const unique=[...new Map(ls.map(l=>[l.id,l])).values()];
+ const t=unique.length,d=unique.filter(l=>lprog[l.id]?.done===true).length;
+ return {t,d,p:t?d/t*100:0};
+}
+function stats(cs) {const ids=new Set(cs.map(c=>c.id));return lessonStats(lessons.filter(l=>ids.has(l.course_id)));}
+// Cada hijo planificado tiene el mismo peso dentro de su padre.
+// Un tema sin contenido conserva su plaza en el denominador (0%).
+function groupStats(items,unit){
+ const t=items.length,d=items.filter(x=>x.t>0&&x.d===x.t).length;
+ return {t,d,p:t?items.reduce((sum,x)=>sum+x.p,0)/t:0,unit};
+}
+function topicStats(t){
+ const children=t.children.filter(x=>!hiddenTopic(x));
+ const own=topicCourses(t);
+ if(!children.length)return stats(own);
+ const parts=children.map(topicStats);
+ if(own.length)parts.push(stats(own));
+ return groupStats(parts,'lecciones');
+}
+function stageStats(id){
+ const plan=(STUDY_PLAN[id]||[]).filter(t=>!hiddenTopic(t));
+ const extra=inStage(id).filter(c=>!courseTopic(c));
+ return groupStats([...plan.map(topicStats),...extra.map(c=>stats([c]))],'temas');
+}
+function percent(st){return st.t&&st.d===st.t?100:Math.min(99,Math.round(st.p));}
+function progressMarkup(st,cls=''){
+ const n=percent(st),done=st.t>0&&st.d===st.t;
+ return `<span class="study-progress ${cls}${done?' is-complete':''}"><span class="study-progress-head"><span class="study-progress-count">${done?'✓ ':''}${st.t?`${st.d}/${st.t} ${st.unit||'lecciones'} ${st.unit==='temas'||st.unit==='cursos'?'completados':'completadas'}`:'Pendiente de contenido'}</span><strong class="study-percent">${n}%</strong></span><span class="study-track" role="progressbar" aria-label="Avance de estudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${st.p}%"></span></span></span>`;
+}
 const recentRows = () => Object.values(lprog).filter(r => lessons.some(l => l.id === r.lesson_id)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 
 function navHtml(active) {
  const topic=topicRoute(active); if(topic) active="s"+topic.id; else if(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)) active="s"+stageId(active.slice(1));
  const b = (p, ic, t, x = '') => `<button data-page="${p}" class="${p === active ? 'active' : ''}">${ic}<span>${t}</span>${x}</button>`;
- return b('Inicio', '<i class="gl">⌂</i>', 'Inicio') + '<p class="navlabel">El camino</p>'
-  + STAGES.map(s => { const st = stats(inStage(s.id)); return b('s' + s.id, svgIcon(s.icon), `<em>${s.number}</em>${esc(s.title)}`, `<u style="--p:${st.p}%" title="${st.t?Math.round(st.p)+'%':'Sin cursos'}"></u>`) }).join('')
+ return '<p class="navlabel">Cursos</p>'
+  + STAGES.map(s => { const st = stageStats(s.id); return b('s' + s.id, svgIcon(s.icon), `<em>${s.number}</em>${esc(s.title)}`, `<small class="nav-percent${st.t&&st.d===st.t?' is-complete':''}">${percent(st)}%</small>`) }).join('')
   ;
 }
 function resume() {
@@ -65,32 +94,28 @@ function resume() {
 }
 function stageArt(s) {return `<img class="stage-art" src="${esc(s.cover)}" alt="" width="240" height="160">`;}
 function visualCard({title,cover,number,action,progress,label="Curso"}) {
- return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progress?.t?bar(progress.p):''}</span></button>`;
+ return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",action:`data-page="s${s.id}"`,progress:stats(inStage(s.id))});}
-function homeHtml() {
- const rec = [...new Set(recentRows().map(x => lessons.find(l => l.id === x.lesson_id).course_id))].map(id => courses.find(c => c.id === id)).filter(c=>{if(!c||!visibleCourse(c))return false;const {d,t}=stats([c]);return d>0&&d<t;}).slice(0, 4);
- return `<section class="section home-recent"><h2>Cursos iniciados</h2>${rec.length ? `<div class="path-gallery topic-gallery">${rec.map((c,i)=>visualCard({title:courseTitle(c),cover:coverOf(c),number:String(i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>` : `<div class="empty home-empty"><p>Todavía no has iniciado ningún curso.</p><button class="secondary" data-page="Camino">Explorar el camino →</button></div>`}</section>`;
-}
+function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
-function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,label:t.parent?"Lección":"Tema",number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:stats(descendantCourses(t))});}
+function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,label:t.parent?"Lección":"Tema",number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
 function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
- return `<button class="stage-back" data-page="Camino">← El camino</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1></section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:String(plan.filter(t=>!hiddenTopic(t)).length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
+ return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:String(plan.filter(t=>!hiddenTopic(t)).length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
  const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:coverOf(c),label:t.parent?"":"Lección",number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
- return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1></section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
+ return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1>${progressMarkup(topicStats(t),'summary-progress')}</section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
 }
 function progressHtml() {
- const all = stats(courses.filter(visibleCourse)), rows = STAGES.map(s => ({ s, st: stats(inStage(s.id)) })).filter(x => x.st.t);
- return `<section class="stagehead"><span class="eyebrow">RECURSOS PERSONALES</span><h1>Mi progreso</h1>${all.t ? `${bar(all.p, 'wide')}<p class="detail">${all.d} de ${all.t} lecciones completadas</p>` : '<p>Aún no hay lecciones disponibles.</p>'}</section>`
-  + (rows.length ? `<section class="section">${rows.map(({ s, st }) => `<button class="item prow" data-page="s${s.id}">${svgIcon(s.icon)}<div class="info"><strong>${esc(s.title)}</strong>${bar(st.p)}</div><span class="detail">${st.d}/${st.t}</span></button>`).join('')}</section>` : '');
+ const all = groupStats(STAGES.map(s=>stageStats(s.id)),'cursos'), rows = STAGES.map(s => ({ s, st: stageStats(s.id) }));
+ return `<section class="stagehead"><span class="eyebrow">RECURSOS PERSONALES</span><h1>Mi progreso</h1>${all.t ? `${progressMarkup(all,'summary-progress')}<p class="detail">${all.d} de ${all.t} cursos completados</p>` : '<p>Aún no hay lecciones disponibles.</p>'}</section>`
+  + (rows.length ? `<section class="section">${rows.map(({ s, st }) => `<button class="item prow" data-page="s${s.id}">${svgIcon(s.icon)}<div class="info"><strong>${esc(s.title)}</strong>${progressMarkup(st)}</div><span class="detail">${st.d}/${st.t}</span></button>`).join('')}</section>` : '');
 }
-function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Inicio' ? homeHtml() : p === 'Progreso' ? progressHtml() : p === 'Camino' ? pathHtml() : stageHtml(p.slice(1)) }
+function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
-function mobileNav(active){const entries=[['Inicio','M3 10l9-7 9 7v10h-6v-6H9v6H3z','Inicio'],['Camino','M4 6h16M4 12h16M4 18h16','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Camino'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
+function mobileNav(active){const entries=[['Cursos','M4 6h16M4 12h16M4 18h16','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Cursos'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
 loadAcademy();
