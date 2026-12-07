@@ -26,7 +26,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=435',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=436',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -100,21 +100,23 @@ function optionalCover(path, cls='stage-art') {
  return `<img class="${esc(cls)}" src="${esc(src)}" alt="" onerror="this.remove()">`;
 }
 function stageArt(s) {return optionalCover(s.cover);}
-function visualCard({title,cover,number,action,progress,label="Curso",area=""}) {
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
+function cardDescription(...values){return values.find(nonempty)?.trim()||"";}
+function cardDescriptionMarkup(value){return nonempty(value)?`<span class="card-description">${esc(value)}</span>`:"";}
+function visualCard({title,cover,number,action,progress,description="",label="Curso",area=""}) {
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${cardDescriptionMarkup(description)}${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
+function stageCard(s) {return visualCard({title:s.title,description:s.desc,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
-function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,label:t.parent?"Lección":"Tema",number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
+function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,description:cardDescription(t.desc,t.description,cs[0]?.description,t.topics.slice(0,3).join(" · ")),cover:t.cover,label:t.parent?"Lección":"Tema",number:String(i+1).padStart(2,'0'),action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
 function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
- return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:String(plan.filter(t=>!hiddenTopic(t)).length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
+ return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,description:c.description,cover:coverOf(c),label:"Tema",number:String(plan.filter(t=>!hiddenTopic(t)).length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
- const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),cover:coverOf(c),label:t.parent?"":"Lección",number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
+ const cards=children.map(topicCard).join('');const own=cs.map((c,i)=>visualCard({title:children.length&&c.slug===t.slug?'Contenido del curso':courseTitle(c),description:cardDescription(c.description,t.desc),cover:coverOf(c),label:t.parent?"":"Lección",number:String(children.length+i+1).padStart(2,'0'),action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('');
  return `<button class="stage-back" data-page="${esc(back)}">← ${esc(label)}</button><section class="stagehead compact-stage"><h1>${esc(t.title)}</h1>${progressMarkup(topicStats(t),'summary-progress')}</section>${cards||own?`<div class="path-gallery topic-gallery">${cards}${own}</div>`:''}${t.topics.length?`<section class="topic-outline"><h2>Temas a estudiar</h2><ul>${t.topics.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}${!cards&&!own?'<section class="topic-empty"><p>Contenido pendiente de incorporar.</p><small>Texto · Imágenes · Audio · Video</small></section>':''}`;
 }
 function progressHtml() {

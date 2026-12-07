@@ -33,7 +33,8 @@
                 "Compatibilidad",
                 "Mitos y estereotipos"
               ],
-              "cover": "assets/psicologia.jpg"
+              "cover": "assets/psicologia.jpg",
+              "desc": "Descubre cómo surgen la atracción y las preferencias de pareja."
             },
             {
               "title": "Comprender el deseo femenino. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -57,7 +58,8 @@
                 "Consentimiento y autonomía",
                 "Salud y seguridad sexual"
               ],
-              "cover": "assets/deseo.jpg"
+              "cover": "assets/deseo.jpg",
+              "desc": "Comprende el deseo y los factores que influyen en él."
             },
             {
               "title": "Comunicación y señales de interés. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -74,9 +76,11 @@
                 "Reconocer el desinterés",
                 "Límites y rechazo"
               ],
-              "cover": "assets/comunicacion.jpg"
+              "cover": "assets/comunicacion.jpg",
+              "desc": "Reconoce el interés mutuo y aprende a comunicarte con claridad."
             }
-          ]
+          ],
+          "desc": "Comprende la atracción, el deseo y las señales de interés."
         },
         {
           "title": "Mentalidad y confianza. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -101,7 +105,8 @@
             "vida propia",
             "límites"
           ],
-          "cover": "assets/topics/autoestima-y-autoconocimiento.svg"
+          "cover": "assets/topics/autoestima-y-autoconocimiento.svg",
+          "desc": "Desarrolla autoestima, seguridad y autonomía emocional."
         },
         {
           "title": "Atracción y coqueteo. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -126,7 +131,8 @@
             "consentimiento",
             "rechazo"
           ],
-          "cover": "assets/topics/fundamentos-de-la-atraccion.svg"
+          "cover": "assets/topics/fundamentos-de-la-atraccion.svg",
+          "desc": "Aprende a expresar interés con naturalidad y confianza."
         },
         {
           "title": "Conversación y conexión. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -143,7 +149,8 @@
             "expectativas",
             "reciprocidad"
           ],
-          "cover": "assets/topics/conversaciones-naturales.svg"
+          "cover": "assets/topics/conversaciones-naturales.svg",
+          "desc": "Cultiva conversaciones auténticas y conexiones significativas."
         },
         {
           "title": "Citas y romance. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -168,7 +175,8 @@
             "ritmos",
             "decisiones"
           ],
-          "cover": "assets/topics/la-primera-cita.svg"
+          "cover": "assets/topics/la-primera-cita.svg",
+          "desc": "Aprende a construir citas y vínculos románticos."
         }
       ]
     },
@@ -186,7 +194,8 @@
             "previo-al-sexo"
           ],
           "topics": [],
-          "cover": "assets/previo.jpg"
+          "cover": "assets/previo.jpg",
+          "desc": "Comprende la disposición, la cercanía y la comunicación íntima."
         },
         {
           "title": "Como tocar a una Mujer",
@@ -200,16 +209,19 @@
               "title": "Aprende su senbilidad",
               "slug": "aprender-su-sensibilidad",
               "cover": "assets/manos.webp",
-              "topics": []
+              "topics": [],
+              "desc": "Conoce la anatomía, la sensibilidad y el cuidado durante la intimidad."
             },
             {
               "title": "Tecnicas de Masturbación Femenina",
               "slug": "tecnicas-del-tacto",
               "cover": "assets/tecnicas.webp",
-              "topics": []
+              "topics": [],
+              "desc": "Conoce las diferentes experiencias del placer y la sensibilidad."
             }
           ],
-          "cover": "assets/Como-tocar-a-una-mujer.jpg"
+          "cover": "assets/Como-tocar-a-una-mujer.jpg",
+          "desc": "Explora la sensibilidad corporal y las preferencias individuales."
         },
         {
           "title": "Sexo oral.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -226,7 +238,8 @@
             "retroalimentación",
             "límites"
           ],
-          "cover": "assets/oral.jpg"
+          "cover": "assets/oral.jpg",
+          "desc": "Fundamentos de anatomía, comodidad y comunicación íntima."
         },
         {
           "title": "Posiciones sexuales.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
@@ -246,7 +259,8 @@
             "pausas",
             "bienestar"
           ],
-          "cover": "assets/posiciones.jpg"
+          "cover": "assets/posiciones.jpg",
+          "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
         }
       ]
     },
@@ -268,7 +282,8 @@
             "opciones de tratamiento",
             "expectativas"
           ],
-          "cover": "assets/topics/control-eyaculatorio.svg"
+          "cover": "assets/topics/control-eyaculatorio.svg",
+          "desc": "Comprende el control eyaculatorio y las opciones de tratamiento."
         },
         {
           "title": "Ansiedad de rendimiento",
@@ -281,7 +296,8 @@
             "presión",
             "comunicación"
           ],
-          "cover": "assets/topics/ansiedad-de-rendimiento.svg"
+          "cover": "assets/topics/ansiedad-de-rendimiento.svg",
+          "desc": "Reconoce la presión y desarrolla confianza durante la intimidad."
         },
         {
           "title": "Erección y suelo pélvico",
@@ -298,7 +314,8 @@
             "coordinación",
             "orientación profesional"
           ],
-          "cover": "assets/topics/ereccion-y-salud-masculina.svg"
+          "cover": "assets/topics/ereccion-y-salud-masculina.svg",
+          "desc": "Conoce la fisiología eréctil y el bienestar del suelo pélvico."
         },
         {
           "title": "Hábitos sexuales conscientes",
@@ -311,7 +328,8 @@
             "compulsividad",
             "autocuidado"
           ],
-          "cover": "assets/topics/habitos-sexuales-conscientes.svg"
+          "cover": "assets/topics/habitos-sexuales-conscientes.svg",
+          "desc": "Cultiva hábitos saludables y una sexualidad consciente."
         }
       ]
     }
