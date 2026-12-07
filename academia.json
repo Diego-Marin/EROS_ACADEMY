@@ -5,7 +5,7 @@
   "areas": [
     {
       "id": "atraccion",
-      "title": "Atracción y seducción.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+      "title": "Atracción y seducción.",
       "desc": "Psicología, confianza, atracción y conexión interpersonal.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
@@ -58,7 +58,7 @@
                 "Consentimiento y autonomía",
                 "Salud y seguridad sexual"
               ],
-              "cover": "assets/deseo.jpg",
+              "cover": "assets/",
               "desc": "Comprende el deseo y los factores que influyen en él."
             },
             {
@@ -76,7 +76,7 @@
                 "Reconocer el desinterés",
                 "Límites y rechazo"
               ],
-              "cover": "assets/comunicacion.jpg",
+              "cover": "assets/",
               "desc": "Reconoce el interés mutuo y aprende a comunicarte con claridad."
             }
           ],
@@ -238,7 +238,7 @@
             "retroalimentación",
             "límites"
           ],
-          "cover": "assets/oral.jpg",
+          "cover": "assets/",
           "desc": "Fundamentos de anatomía, comodidad y comunicación íntima."
         },
         {
@@ -259,7 +259,7 @@
             "pausas",
             "bienestar"
           ],
-          "cover": "assets/posiciones.jpg",
+          "cover": "assets/",
           "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
         }
       ]
