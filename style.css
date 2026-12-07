@@ -270,3 +270,26 @@ body[data-area]:not([data-area=""]) main .primary:not(.completed):hover{backgrou
 body[data-area]:not([data-area=""]) main .callout{background:var(--course-surface);border-left-color:var(--course-solid)}
 body[data-area]:not([data-area=""]) #mobileNavigation button.active{color:var(--course-accent)}
 .path-card:focus-visible,nav#navigation button:focus-visible,main button:focus-visible{outline-color:var(--course-accent)}
+
+/* v4.34: portadas opcionales, conservar el degradado. */
+.optional-tile-cover{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,var(--course-glow),var(--course-surface) 75%)}
+.optional-tile-cover>.stage-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* v4.35 · Tamaño uniforme de todas las tarjetas de navegación. */
+:root{--catalog-card-height:216px;--catalog-cover-width:36%}
+.path-gallery.path-root,.path-gallery.topic-gallery,.grid.lessons.lesson-list,.grid.lessons.technique-grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:var(--catalog-card-height)}
+.path-gallery .path-card,.grid.lessons .path-card{display:grid;grid-template-columns:minmax(0,var(--catalog-cover-width)) minmax(0,1fr);width:100%;height:var(--catalog-card-height);min-height:0;max-height:var(--catalog-card-height);align-items:stretch;border-radius:16px;overflow:hidden}
+.path-gallery .path-visual,.grid.lessons .path-visual{width:100%;height:100%;min-height:0;aspect-ratio:auto;position:relative;overflow:hidden}
+.path-gallery .path-copy,.grid.lessons .path-copy{display:flex;flex-direction:column;justify-content:flex-start;width:auto;min-width:0;min-height:0;padding:16px 20px;gap:6px;overflow:hidden}
+.path-card .path-copy>strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:none;font-size:clamp(17px,2.1vw,24px);line-height:1.2}
+.path-card .path-copy>.detail,.path-card .path-copy>.badges{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.25;font-size:13px;min-height:0;flex:none}
+.path-card .path-copy>.card-ribbon{flex:none}
+.path-card .path-copy>.study-progress{margin-top:auto;flex:none}
+.path-card .study-progress-count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:700px),(max-width:950px) and (pointer:coarse){
+ :root{--catalog-card-height:184px;--catalog-cover-width:36%}
+ .path-gallery .path-card,.grid.lessons .path-card{border-radius:12px}
+ .path-gallery .path-copy,.grid.lessons .path-copy{padding:10px;gap:5px}
+ .path-card .path-copy>strong{font-size:16px;line-height:1.2}
+ .path-card .path-copy>.detail,.path-card .path-copy>.badges{font-size:11px}
+}

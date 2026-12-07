@@ -14,19 +14,19 @@ function configureAcademy(doc){
   if(t.aliases!==undefined&&(!Array.isArray(t.aliases)||!t.aliases.every(validSlug)))throw Error('aliases inválidos: '+t.slug);
   if(t.topics!==undefined&&!Array.isArray(t.topics))throw Error('topics inválidos: '+t.slug);
   for(const k of new Set([t.slug,...(t.aliases||[])])){if(aliases[k])throw Error('Slug/alias repetido: '+k);aliases[k]=[id,t.slug];}
-  const n={...t,area:id,parent,topics:[],children:[],cover:t.cover||`assets/topics/${t.slug}.svg`}; index[t.slug]=n;
+  const n={...t,area:id,parent,topics:[],children:[],cover:nonempty(t.cover)?t.cover.trim():''}; index[t.slug]=n;
   for(const x of t.topics||[]){if(nonempty(x))n.topics.push(x);else if(x&&typeof x==='object'&&!Array.isArray(x))n.children.push(node(x,id,t.slug));else throw Error('topics inválidos: '+t.slug);}
   return n;
  }
  const stages=doc.areas.map((a,i)=>{
   if(!a||!validId(a.id)||ids.has(a.id)||!nonempty(a.title)||!Array.isArray(a.topics))throw Error('Área inválida o repetida en posición '+(i+1));
-  ids.add(a.id);plan[a.id]=a.topics.map(t=>node(t,a.id));return {...a,number:String(i+1).padStart(2,'0'),cover:a.cover||`assets/stages/${a.id}.svg`,icon:nonempty(a.icon)?a.icon:'M4 4h16v16H4z'};
+  ids.add(a.id);plan[a.id]=a.topics.map(t=>node(t,a.id));return {...a,number:String(i+1).padStart(2,'0'),cover:nonempty(a.cover)?a.cover.trim():'',icon:nonempty(a.icon)?a.icon:'M4 4h16v16H4z'};
  });
  STAGES=stages;STUDY_PLAN=plan;TOPIC_ALIASES=aliases;TOPIC_INDEX=index;academy=doc;
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=424',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=435',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -92,9 +92,16 @@ function resume() {
  }
  return null;
 }
-function stageArt(s) {return `<img class="stage-art" src="${esc(s.cover)}" alt="" width="240" height="160">`;}
+// Las portadas son opcionales; el fondo de la tarjeta permanece visible.
+function optionalCover(path, cls='stage-art') {
+ if(!nonempty(path)) return '';
+ const src=path.trim().replace(/^\/(?=assets\/)/,'');
+ if(/\/$/.test(src)) return '';
+ return `<img class="${esc(cls)}" src="${esc(src)}" alt="" onerror="this.remove()">`;
+}
+function stageArt(s) {return optionalCover(s.cover);}
 function visualCard({title,cover,number,action,progress,label="Curso",area=""}) {
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
 }
 function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}

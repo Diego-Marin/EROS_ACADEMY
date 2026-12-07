@@ -36,7 +36,7 @@
               "cover": "assets/psicologia.jpg"
             },
             {
-             "title": "Comprender el deseo femenino. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+              "title": "Comprender el deseo femenino. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
               "slug": "deseo-y-respuesta-sexual",
               "aliases": [
                 "deseo-y-respuesta-sexual",
@@ -255,7 +255,7 @@
       "title": "Rendimiento sexual. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
       "desc": "Control, rendimiento y salud sexual masculina.",
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
-      "cover": "assets/",
+      "cover": "",
       "topics": [
         {
           "title": "Control eyaculatorio",
