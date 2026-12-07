@@ -247,3 +247,26 @@ nav#navigation .nav-percent{font-size:11px;color:#ff8b9c;font-variant-numeric:ta
 .lesson-completion{display:flex;flex-direction:column;gap:12px;width:min(100%,460px)}.lesson-completion .completion-button{width:100%;white-space:normal}.completion-button.completed{background:#183b30;color:#a8f1ce;border:1px solid #39775c}.completion-button:disabled{opacity:.65;cursor:wait}
 @media(max-width:700px),(max-width:950px) and (pointer:coarse){.study-progress-count{font-size:10px}.study-progress .study-percent{font-size:13px}.study-track{height:6px}.summary-progress .study-percent{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.study-track>span{transition:none}}
+
+/* v4.33 · Identidad cromática por curso; la base negra permanece. */
+:root{--course-accent:#ff8b9c;--course-solid:#c92340;--course-hover:#db3650;--course-end:#ff6179;--course-track:#38282f;--course-surface:#191417;--course-border:#422832;--course-glow:#502031}
+[data-area="placer"], [data-palette="placer"]{--course-accent:#d9a0e4;--course-solid:#85429a;--course-hover:#994fac;--course-end:#ce87dc;--course-track:#38283e;--course-surface:#19141d;--course-border:#49334f;--course-glow:#46254f}
+[data-area="dominio"], [data-palette="dominio"]{--course-accent:#8bd4df;--course-solid:#246b79;--course-hover:#307e8c;--course-end:#66baca;--course-track:#23383e;--course-surface:#121a1e;--course-border:#2b4149;--course-glow:#20444d}
+[data-area="atraccion"], [data-palette="atraccion"]{--course-accent:#ff8b9c;--course-solid:#c92340;--course-hover:#db3650;--course-end:#ff6179;--course-track:#38282f;--course-surface:#191417;--course-border:#422832;--course-glow:#502031}
+.path-card{background:var(--course-surface);border-color:var(--course-border)}
+.path-card:hover{border-color:var(--course-accent)}
+.path-visual{background:radial-gradient(ellipse at 50% 45%,var(--course-glow),var(--course-surface) 75%)}
+.card-ribbon{background:var(--course-solid);color:white}
+.study-progress:not(.is-complete) .study-percent{color:var(--course-accent)}
+.study-track{background:var(--course-track)}
+.study-progress:not(.is-complete) .study-track>span{background:linear-gradient(90deg,var(--course-solid),var(--course-end))}
+nav#navigation button[data-palette] .ico,nav#navigation button[data-palette] .nav-percent:not(.is-complete){color:var(--course-accent)}
+nav#navigation button[data-palette].active{background:var(--course-surface);box-shadow:inset 3px 0 var(--course-solid)}
+nav#navigation button[data-palette].active .ico{color:var(--course-accent)}
+body[data-area]:not([data-area=""]) main .stage-back,body[data-area]:not([data-area=""]) main .crumbs button{color:var(--course-accent)}
+body[data-area]:not([data-area=""]) main .stagehead,body[data-area]:not([data-area=""]) main .block{border-color:var(--course-border)}
+body[data-area]:not([data-area=""]) main .primary:not(.completed){background:var(--course-solid)}
+body[data-area]:not([data-area=""]) main .primary:not(.completed):hover{background:var(--course-hover)}
+body[data-area]:not([data-area=""]) main .callout{background:var(--course-surface);border-left-color:var(--course-solid)}
+body[data-area]:not([data-area=""]) #mobileNavigation button.active{color:var(--course-accent)}
+.path-card:focus-visible,nav#navigation button:focus-visible,main button:focus-visible{outline-color:var(--course-accent)}

@@ -51,7 +51,7 @@ function courseHtml(c,ls){
  let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
  const g=gs[i];
  const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${progressMarkup(lessonStats(x.a))}</button>`}).join('')}</div>`:'';
- const body=g&&g.a.length?`<div class="grid lessons ${c.slug==='tecnicas-del-tacto'?'technique-grid':'lesson-list'}">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
+ const body=g&&g.a.length?`<div class="grid lessons lesson-list">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
  return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${progressMarkup(lessonStats(ls),'summary-progress')}</section>${tabs}<section class="section">${body}</section>`;
 }
 function paras(s){

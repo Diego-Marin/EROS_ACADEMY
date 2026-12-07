@@ -5,7 +5,7 @@
   "areas": [
     {
       "id": "atraccion",
-      "title": "Atracción y seducción",
+      "title": "Atracción y seducción.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
       "desc": "Psicología, confianza, atracción y conexión interpersonal.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
@@ -212,7 +212,7 @@
           "cover": "assets/Como-tocar-a-una-mujer.jpg"
         },
         {
-          "title": "Sexo oral. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "title": "Sexo oral.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
           "slug": "fundamentos-del-sexo-oral",
           "aliases": [
             "fundamentos-del-sexo-oral",
@@ -229,7 +229,7 @@
           "cover": "assets/oral.jpg"
         },
         {
-          "title": "Posiciones sexuales. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "title": "Posiciones sexuales.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
           "slug": "fundamentos-de-las-posiciones-sexuales",
           "aliases": [
             "fundamentos-de-las-posiciones-sexuales",

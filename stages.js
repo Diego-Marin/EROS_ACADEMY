@@ -78,7 +78,7 @@ const recentRows = () => Object.values(lprog).filter(r => lessons.some(l => l.id
 
 function navHtml(active) {
  const topic=topicRoute(active); if(topic) active="s"+topic.id; else if(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)) active="s"+stageId(active.slice(1));
- const b = (p, ic, t, x = '') => `<button data-page="${p}" class="${p === active ? 'active' : ''}">${ic}<span>${t}</span>${x}</button>`;
+ const b = (p, ic, t, x = '') => `<button data-page="${p}" data-palette="${esc(p.slice(1))}" class="${p === active ? 'active' : ''}">${ic}<span>${t}</span>${x}</button>`;
  return '<p class="navlabel">Cursos</p>'
   + STAGES.map(s => { const st = stageStats(s.id); return b('s' + s.id, svgIcon(s.icon), `<em>${s.number}</em>${esc(s.title)}`, `<small class="nav-percent${st.t&&st.d===st.t?' is-complete':''}">${percent(st)}%</small>`) }).join('')
   ;
@@ -93,10 +93,10 @@ function resume() {
  return null;
 }
 function stageArt(s) {return `<img class="stage-art" src="${esc(s.cover)}" alt="" width="240" height="160">`;}
-function visualCard({title,cover,number,action,progress,label="Curso"}) {
- return `<button class="path-card" ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
+function visualCard({title,cover,number,action,progress,label="Curso",area=""}) {
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual"><img class="stage-art" src="${esc(cover)}" alt="" width="240" height="160"></span><span class="path-copy">${label?`<span class="card-ribbon">${esc(label)} ${Number(number)}</span>`:''}<strong>${esc(title)}</strong>${progressMarkup(progress||{t:0,d:0,p:0})}</span></button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
+function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
@@ -113,7 +113,7 @@ function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),childre
 function progressHtml() {
  const all = groupStats(STAGES.map(s=>stageStats(s.id)),'cursos'), rows = STAGES.map(s => ({ s, st: stageStats(s.id) }));
  return `<section class="stagehead"><span class="eyebrow">RECURSOS PERSONALES</span><h1>Mi progreso</h1>${all.t ? `${progressMarkup(all,'summary-progress')}<p class="detail">${all.d} de ${all.t} cursos completados</p>` : '<p>Aún no hay lecciones disponibles.</p>'}</section>`
-  + (rows.length ? `<section class="section">${rows.map(({ s, st }) => `<button class="item prow" data-page="s${s.id}">${svgIcon(s.icon)}<div class="info"><strong>${esc(s.title)}</strong>${progressMarkup(st)}</div><span class="detail">${st.d}/${st.t}</span></button>`).join('')}</section>` : '');
+  + (rows.length ? `<section class="section">${rows.map(({ s, st }) => `<button class="item prow" data-palette="${esc(s.id)}" data-page="s${s.id}">${svgIcon(s.icon)}<div class="info"><strong>${esc(s.title)}</strong>${progressMarkup(st)}</div><span class="detail">${st.d}/${st.t}</span></button>`).join('')}</section>` : '');
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
