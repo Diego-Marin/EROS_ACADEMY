@@ -318,7 +318,8 @@ const Media = (() => {
     }, 8000);
    } else host.textContent='Cargando…';
    try {
-    const src = await resolve(ref);
+    const warm = entry.warm; entry.warm = null;
+    const src = await (warm || resolve(ref)).catch(() => resolve(ref));
     clearTimeout(entry.delay);
     const linkSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
     if (entry.dead) return;
@@ -372,6 +373,8 @@ const Media = (() => {
      if (!entries.some(x => x.isIntersecting)) return;
      entry.observer.disconnect();
      loadThumbnail();
+     // Enlace del video listo antes del toque: al pulsar solo queda la descarga de R2.
+     if (!/^https:\/\//i.test(ref.location)) { entry.warm = resolve(ref); entry.warm.catch(() => {}) }
     }, { threshold: 0.15 });
     entry.observer.observe(host);
    } else loadThumbnail();
