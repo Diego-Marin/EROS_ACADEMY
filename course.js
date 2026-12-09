@@ -85,13 +85,15 @@ function afterCourse(){
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
  if(directLesson(l.course_id)?.id===l.id&&user&&!lprog[l.id])saveLesson(l.id,{});
  let d=detail[l.id];if(!d){loadLesson(l);return}
+ const course=courses.find(c=>c.id===l.course_id);
+ const cover=l.cover||l.banner||(course&&coverOf(course));
  document.querySelectorAll('#content .vhost[data-asset]').forEach(h=>{
-  const a=d.assets[h.dataset.asset],pos=`${h.dataset.b}:${a.key}`;
+  const a=d.assets[h.dataset.asset];
   const poster=d.assets[a.poster];
-  Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster,start:lprog[l.id]?.positions?.[pos]||0,onPosition:t=>saveLesson(l.id,{positions:{[pos]:t}})});
+  Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster,cover});
  });
 }
-// Las escrituras van en cola para que posición, nota y avance no se pisen.
+// Las escrituras van en cola para que nota y avance no se pisen.
 function refreshLessonProgress(id,msg){
  const route=getRoute(),c=courses.find(x=>x.id===route?.c);
  if(route?.l===id){
@@ -113,7 +115,7 @@ function saveLesson(id,patch,msg){
  queue=queue.then(async()=>{
   if(user?.id!==uid)return;
   const old=lprog[id]||{};
-  const row={user_id:uid,lesson_id:id,done:old.done||false,note:old.note||'',...patch,positions:{...old.positions,...patch.positions},updated_at:new Date().toISOString()};
+  const row={user_id:uid,lesson_id:id,done:old.done||false,note:old.note||'',...patch,updated_at:new Date().toISOString()};
   const {error}=await db.from('lesson_progress').upsert(row);if(error)throw error;
   if(user?.id===uid)lprog[id]=row;
  }).then(()=>{

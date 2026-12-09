@@ -196,27 +196,41 @@ const Media = (() => {
   return async ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
    if (opts.title) el.setAttribute('aria-label', opts.title);
-   if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
-   let resumeAt = opts.start || 0, saved = Math.floor(resumeAt), retries = 0;
-   const save = force => { if (!opts.onPosition || el.readyState < 1) return; const t = el.ended ? 0 : Math.floor(el.currentTime); if (t !== saved && (force || Math.abs(t - saved) >= 15)) { saved = t; opts.onPosition(t) } };
-   el.addEventListener('loadedmetadata', () => { if (resumeAt > 0 && resumeAt < el.duration - 3) el.currentTime = resumeAt });
-   el.addEventListener('timeupdate', () => save(false));
-   el.addEventListener('pause', () => save(true));
+   if (tag === 'video') { el.playsInline = true; if (entry.posterUrl && asset.provider !== 'r2') el.poster = entry.posterUrl }
+   let retryAt = 0, retries = 0;
+   el.addEventListener('loadedmetadata', () => {
+    if (retryAt > 0 && retryAt < el.duration) el.currentTime = retryAt;
+    retryAt = 0;
+   });
    // Un enlace firmado puede vencer: se pide otro y se continúa donde iba.
    el.addEventListener('error', async () => {
     if (entry.dead) return;
     if (retries++ >= 1) { entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
     const shouldPlay = !el.paused || entry.autoplay;
-    resumeAt = el.currentTime || resumeAt;
+    retryAt = el.currentTime;
     try { const fresh=await resolve(ref); if(entry.dead)return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) } catch (e) { entry.note.textContent = e.message }
    });
-   el.src = url;
    const speed = make('select', { ariaLabel: 'Velocidad' });
    [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
-   box.append(el, bar); entry.el = el; entry.flush = () => save(true);
+   if (tag === 'video' && asset.provider === 'r2') {
+    const surface = make('div', { className: 'eros-video-surface' });
+    const preview = videoPreview(entry, opts);
+    preview.onclick = () => playVideo(entry);
+    surface.append(el, preview);
+    box.append(surface, bar);
+    const ready = () => {
+     if (el.readyState < 2) return;
+     clearTimeout(entry.delay);
+     preview.hidden = true;
+     if (entry.note.textContent.startsWith('Esperando el primer fotograma')) entry.note.textContent = '';
+    };
+    el.addEventListener('loadeddata', ready);
+    el.addEventListener('canplay', ready);
+   } else box.append(el, bar);
+   entry.el = el;
    if(tag==='video') {
     const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
     bar.append(cinema);
@@ -241,6 +255,7 @@ const Media = (() => {
     if (asset.provider === 'r2') el.addEventListener('play', () => addTracks(el, asset, entry), { once: true });
     else addTracks(el, asset, entry);
    }
+   el.src = url;
   };
  }
 
@@ -259,21 +274,61 @@ const Media = (() => {
   link: ({ box, url }) => box.append(link(url, 'Abrir recurso'))
  };
 
+ function setPreviewImage(preview, url, fallback) {
+  if (!url) return;
+  const img = make('img', { alt: '', src: url });
+  img.onerror = () => {
+   img.remove();
+   if (fallback && fallback !== url) setPreviewImage(preview, fallback);
+  };
+  preview.querySelector('img')?.remove();
+  preview.prepend(img);
+ }
+
+ function videoPreview(entry, opts) {
+  const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
+  preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
+  preview.append(make('span', { textContent: '▶ Reproducir video' }));
+  setPreviewImage(preview, entry.posterUrl || entry.coverUrl, entry.coverUrl);
+  entry.preview = preview;
+  return preview;
+ }
+
+ function playVideo(entry) {
+  entry.autoplay = true;
+  if (!entry.el) return;
+  entry.note.textContent = 'Cargando video…';
+  entry.el.play().catch(e => {
+   if (!entry.dead && e.name === 'NotAllowedError') entry.note.textContent = 'Pulsa Reproducir para iniciar el video.';
+  });
+ }
+
  async function mount(host, asset, opts = {}) {
   const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false };
   entry.note.setAttribute('role', 'status');
   active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
   const r2Video = asset.kind === 'video' && asset.provider === 'r2';
+  if (r2Video && opts.cover) {
+   try {
+    const url = new URL(opts.cover.replace(/^\/(?=assets\/)/, ''), window.location.href);
+    if (['http:', 'https:', 'file:'].includes(url.protocol)) entry.coverUrl = url.href;
+   } catch (_) {}
+  }
   const open = async (autoplay = false, button) => {
    if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
    entry.autoplay = autoplay;
+   const startedAt = performance.now();
    if (button) {
-    button.disabled = true;
-    button.lastElementChild.textContent = 'Conectando con R2…';
+    if (autoplay) button.lastElementChild.textContent = 'Solicitando enlace…';
+    entry.delay = setTimeout(() => {
+     button.lastElementChild.textContent = 'Esperando el enlace del video…';
+    }, 8000);
    } else host.textContent='Cargando…';
    try {
     const src = await resolve(ref);
+    clearTimeout(entry.delay);
+    const linkSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
     if (entry.dead) return;
     const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
     if (src.embed) {
@@ -283,20 +338,15 @@ const Media = (() => {
     } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
     if (!entry.dead) {
      host.replaceChildren(box, entry.note);
-    if (r2Video && entry.el.readyState < 2) {
-     entry.note.textContent = 'Cargando vista previa desde R2…';
-     entry.el.addEventListener('loadeddata', () => {
-      if (entry.note.textContent === 'Cargando vista previa desde R2…') entry.note.textContent = '';
-     }, { once: true });
-    }
-     if (autoplay && entry.el) {
-      entry.note.textContent = 'Cargando video…';
-      entry.el.play().catch(e => {
-       if (!entry.dead && e.name === 'NotAllowedError') entry.note.textContent = 'Pulsa Reproducir para iniciar el video.';
-      });
+     if (r2Video && entry.el.readyState < 2) {
+      entry.delay = setTimeout(() => {
+       if (entry.dead || entry.el.readyState >= 2 || entry.el.error) return;
+       entry.note.textContent = `Esperando el primer fotograma de R2. El enlace tardó ${linkSeconds} s.`;
+      }, 8000);
      }
+     if (entry.autoplay && entry.el) playVideo(entry);
     }
-   } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=()=>open(autoplay);host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
+   } catch (e) { clearTimeout(entry.delay); if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=()=>open(entry.autoplay);host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
   };
   // Una portada registrada y el video se resuelven por separado.
   const loadPoster = async () => {
@@ -305,13 +355,12 @@ const Media = (() => {
     const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
     if (entry.dead) return;
     entry.posterUrl = url;
-    if (entry.el?.tagName === 'VIDEO') entry.el.poster = url;
+    if (entry.preview) setPreviewImage(entry.preview, url, entry.coverUrl);
+    else if (entry.el?.tagName === 'VIDEO' && !r2Video) entry.el.poster = url;
    } catch (e) { console.warn('Portada no disponible', e) }
   };
   if (r2Video && !asset.resource) {
-   const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
-   preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
-   preview.append(make('span', { textContent: '▶ Reproducir video' }));
+   const preview = videoPreview(entry, opts);
    const prepare = () => {
     if (!entry.started && !entry.dead) {
      loadPoster();
@@ -319,6 +368,11 @@ const Media = (() => {
     }
    };
    preview.onclick = () => {
+    if (entry.started) {
+     entry.autoplay = true;
+     preview.lastElementChild.textContent = 'Solicitando enlace…';
+     return;
+    }
     loadPoster();
     return open(true, preview);
    };
@@ -338,16 +392,14 @@ const Media = (() => {
   }else await open();
  }
 
- // Guarda posición, detiene y libera todo lo que esté dentro de root.
+ // Detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
+   e.dead = true; clearTimeout(e.delay); e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }
  }
  document.addEventListener('play', e => { if (e.target.dataset?.loop) return; document.querySelectorAll('video,audio').forEach(m => { if (m !== e.target && !m.dataset.loop) m.pause() }) }, true);
- const flush = () => active.forEach(e => e.flush?.());
- addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush() });
  return { mount, release, resolve };
 })();

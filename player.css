@@ -68,3 +68,9 @@ dialog.eros-cinema .eros-overlay-close{z-index:5;top:calc(8px + env(safe-area-in
 .eros-r2-preview:disabled{cursor:wait}
 
 .player.video video{aspect-ratio:16/9;object-fit:contain}
+
+.eros-video-surface{position:relative;background:#09080a;border-radius:12px}
+.eros-r2-preview{color:#f8eff3;background:radial-gradient(ellipse at 65% 28%,var(--course-glow,#37212b),#121014 78%)}
+.eros-r2-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.72}
+.eros-video-surface>.eros-r2-preview{position:absolute;inset:0;height:100%;max-height:none;aspect-ratio:auto}
+.eros-r2-preview[hidden]{display:none}

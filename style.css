@@ -302,3 +302,7 @@ body[data-area]:not([data-area=""]) #mobileNavigation button.active{color:var(--
  main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
  .path-card{min-height:174px}
 }
+
+/* Fondo del catálogo */
+body{background:#070709}
+.path-card{box-shadow:0 6px 18px #0004}
