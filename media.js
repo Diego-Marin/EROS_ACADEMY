@@ -107,23 +107,59 @@ const Media = (() => {
    stamp(start) + ' --> ' + stamp(end) + '\n' + caption
   ).join('\n\n');
  }
- const getTrack = async (asset, t, i) => { for (let n = 0; ; n++) { try { const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i }); const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.text() } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))) } } };
+ async function getTrack(asset, track, index, signal) {
+  const { url } = await resolve({
+   provider: track.provider || asset.provider,
+   location: track.location,
+   assetId: asset.id,
+   track: index
+  });
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
+ }
 
- // Los subtítulos se descargan y se entregan como blob: así el video no necesita crossorigin.
+ // Los subtítulos se entregan como blob para mantener independiente la descarga del video.
  async function addTracks(el, asset, entry) {
-  await Promise.all((asset.tracks || []).map(async (t, i) => {
+  const tracks = asset.tracks || [];
+  if (entry.dead || !tracks.length) return;
+  const spanish = t => /^es(?:[-_]|$)/i.test(t.lang || '');
+  const preferred = tracks.findIndex(spanish);
+  entry.trackRequest = new AbortController();
+
+  const warn = () => {
+   if (entry.dead || entry.subtitleWarning) return;
+   entry.subtitleWarning = make('p', { className: 'pnote', textContent: 'No se pudieron cargar todos los subtítulos.' });
+   entry.subtitleWarning.setAttribute('role', 'status');
+   el.parentElement?.append(entry.subtitleWarning);
+  };
+
+  await Promise.all(tracks.map(async (t, i) => {
    try {
-    const text = await getTrack(asset, t, i);
+    const text = await getTrack(asset, t, i, entry.trackRequest.signal);
+    if (entry.dead) return;
     const source = /\.ass(?:[?#]|$)/i.test(t.location) ? assToSrt(text) : text;
-    const blob = URL.createObjectURL(new Blob([srtToVtt(source)], { type: 'text/vtt' }));
-    if (entry.dead) { URL.revokeObjectURL(blob); return }
+    const vtt = /^(?:\uFEFF)?WEBVTT(?:[ \t\r\n]|$)/.test(text)
+     ? text.replace(/^\uFEFF/, '')
+     : srtToVtt(source);
+    if (!vtt.includes(' --> ')) throw new Error('El archivo no contiene subtítulos válidos.');
+    const blob = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
     entry.blobs.push(blob);
-    const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });
-    el.append(tr); if (t.lang === 'es') tr.track.mode = 'showing';
-   } catch (e) { console.warn('Subtítulo no disponible', t.location, e); if (!entry.dead && !entry.subtitleWarning) {
-     entry.subtitleWarning = make('p', { className: 'pnote', textContent: 'Algunos subtítulos no se pudieron cargar.' });
-     el.parentElement?.append(entry.subtitleWarning);
-    } }
+    const tr = make('track', {
+     kind: 'subtitles', srclang: (t.lang || 'und').replaceAll('_', '-'),
+     label: t.label || (spanish(t) ? 'Español' : t.lang),
+     src: blob, default: i === preferred
+    });
+    tr.addEventListener('error', warn, { once: true });
+    el.append(tr);
+    if (i === preferred && !Array.from(el.textTracks).some(track => track !== tr.track && track.mode === 'showing')) {
+     tr.track.mode = 'showing';
+    }
+   } catch (e) {
+    if (entry.dead) return;
+    console.warn('Subtítulo no disponible', e);
+    warn();
+   }
   }));
  }
 
@@ -202,7 +238,7 @@ const Media = (() => {
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
    }
    if (tag === 'video') {
-    if (asset.provider === 'r2') el.addEventListener('loadeddata', () => addTracks(el, asset, entry), { once: true });
+    if (asset.provider === 'r2') el.addEventListener('play', () => addTracks(el, asset, entry), { once: true });
     else addTracks(el, asset, entry);
    }
   };
@@ -224,7 +260,9 @@ const Media = (() => {
  };
 
  async function mount(host, asset, opts = {}) {
-  const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false }; active.add(entry);
+  const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false };
+  entry.note.setAttribute('role', 'status');
+  active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
   const r2Video = asset.kind === 'video' && asset.provider === 'r2';
   const open = async (autoplay = false, button) => {
@@ -245,6 +283,12 @@ const Media = (() => {
     } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
     if (!entry.dead) {
      host.replaceChildren(box, entry.note);
+    if (r2Video && entry.el.readyState < 2) {
+     entry.note.textContent = 'Cargando vista previa desde R2…';
+     entry.el.addEventListener('loadeddata', () => {
+      if (entry.note.textContent === 'Cargando vista previa desde R2…') entry.note.textContent = '';
+     }, { once: true });
+    }
      if (autoplay && entry.el) {
       entry.note.textContent = 'Cargando video…';
       entry.el.play().catch(e => {
@@ -254,35 +298,37 @@ const Media = (() => {
     }
    } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=()=>open(autoplay);host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
   };
-  // Las portadas se cargan por separado. R2 sirve el video cuando se solicita.
-  const loadPoster = async (preview) => {
+  // Una portada registrada y el video se resuelven por separado.
+  const loadPoster = async () => {
    if (!opts.poster || opts.poster.provider === 'drive') return;
    try {
     const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
     if (entry.dead) return;
     entry.posterUrl = url;
     if (entry.el?.tagName === 'VIDEO') entry.el.poster = url;
-    if (preview?.isConnected) {
-     const img = make('img', { alt: '', src: url });
-     img.onerror = () => img.remove();
-     preview.prepend(img);
-    }
    } catch (e) { console.warn('Portada no disponible', e) }
   };
   if (r2Video && !asset.resource) {
    const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
    preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
    preview.append(make('span', { textContent: '▶ Reproducir video' }));
-   preview.onclick = () => open(true, preview);
+   const prepare = () => {
+    if (!entry.started && !entry.dead) {
+     loadPoster();
+     return open(false, preview);
+    }
+   };
+   preview.onclick = () => {
+    loadPoster();
+    return open(true, preview);
+   };
    host.replaceChildren(preview);
    if ('IntersectionObserver' in window) {
-    entry.posterObserver = new IntersectionObserver(entries => {
-     if (!entries.some(x => x.isIntersecting)) return;
-     entry.posterObserver.disconnect();
-     loadPoster(preview);
-    }, { rootMargin: '100px 0px' });
-    if (opts.poster) entry.posterObserver.observe(host);
-   } else loadPoster(preview);
+    entry.observer = new IntersectionObserver(entries => {
+     if (entries.some(x => x.isIntersecting)) prepare();
+    }, { threshold: 0.15 });
+    entry.observer.observe(host);
+   } else await prepare();
    return;
   }
   if (asset.kind === 'video') loadPoster();
@@ -295,7 +341,7 @@ const Media = (() => {
  // Guarda posición, detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.posterObserver?.disconnect(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
+   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }

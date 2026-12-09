@@ -73,7 +73,7 @@ function percent(st){return st.t&&st.d===st.t?100:Math.min(99,Math.round(st.p));
 function progressMarkup(st,cls=''){
  const n=percent(st),done=st.t>0&&st.d===st.t;
  const showPercent=cls!=='card-progress';
- return `<span class="study-progress ${cls}${done?' is-complete':''}"><span class="study-progress-head"><span class="study-progress-count">${done&&showPercent?'✓ ':''}${st.t?`${st.d}/${st.t} ${st.unit||'lecciones'} ${st.unit==='temas'||st.unit==='cursos'?'completados':'completadas'}`:'Pendiente de contenido'}</span>${showPercent?`<strong class="study-percent">${n}%</strong>`:''}</span><span class="study-track" role="progressbar" aria-label="Avance de estudio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${st.p}%"></span></span></span>`;
+ return `<span class="study-progress ${cls}${done?' is-complete':''}"><span class="study-progress-head"><span class="study-progress-count">${done&&showPercent?'✓ ':''}${st.t?`${st.d}/${st.t} ${st.unit||'lecciones'} ${st.unit==='temas'||st.unit==='cursos'?'completados':'completadas'}`:'Pendiente de contenido'}</span>${showPercent?`<strong class="study-percent">${n}%</strong>`:''}</span><span class="study-track" role="progressbar" aria-label="Avance de estudio, incluidos los ${st.unit||'temas y lecciones'} en curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${st.p}%"></span></span></span>`;
 }
 const recentRows = () => Object.values(lprog).filter(r => lessons.some(l => l.id === r.lesson_id)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 
@@ -102,8 +102,10 @@ function optionalCover(path, cls='stage-art') {
 }
 function stageArt(s) {return optionalCover(s.cover);}
 function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false}) {
+ const pending=title.match(/\s*\(\s*en construcci[oó]n\s*\)\s*$/i);
+ const name=pending?title.slice(0,pending.index).trimEnd():title;
  const tag=number==null?label:`${label} ${number}`;
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(title)}</strong>${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${pending?'<span class="card-status">En construcción</span>':''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
 }
 function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
@@ -126,5 +128,5 @@ function progressHtml() {
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
-function mobileNav(active){const entries=[['Cursos','M4 6h16M4 12h16M4 18h16','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Cursos'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,23)}<span>${label}</span></button>`}).join('')}
+function mobileNav(active){const entries=[['Cursos','M3 5h7v14H3z M14 5h7v14h-7z','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Cursos'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,20)}<span>${label}</span></button>`}).join('')}
 loadAcademy();
