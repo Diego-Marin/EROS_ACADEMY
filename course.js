@@ -1,7 +1,6 @@
 let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve(),season={},pendingLesson=new Set(),pendingDone=new Set();
 // Tipos de bloque: etiqueta visible. Un tipo nuevo sin etiqueta se muestra como lectura simple.
 const BLOCK_LABEL={intro:'Concepto',perspective:'Perspectivas',variation:'Variación',practice:'Práctica',text:'Lectura',video:'Video',audio:'Audio',image:'Ilustraciones',animation:'Animación',gallery:'Galería',document:'Documento',application:'Aplicación'};
-const FORMAT={text:'☰ Lectura',video:'▶ Video',audio:'♪ Audio',image:'▧ Imágenes',animation:'◐ Animación',document:'▤ Documento'};
 // Al inicio solo se carga el catálogo; el contenido de cada lección se pide al abrirla.
 async function loadCourses(){
  const [c,m,l,p]=await Promise.all([db.from('courses').select('*').order('position'),db.from('modules').select('*').order('position'),db.from('lessons').select('*').order('position'),db.from('lesson_progress').select('*').eq('user_id',user.id)]);
@@ -27,18 +26,16 @@ function openCourse(id){location.hash='#curso/'+id}
 function openLesson(id){let l=lessons.find(x=>x.id===id);if(l){if(user&&!lprog[id])saveLesson(id,{});location.hash='#curso/'+l.course_id+'/leccion/'+id}}
 function startCourse(){courses.length===1?openCourse(courses[0].id):go('Cursos')}
 
-function formats(l){return Object.keys(FORMAT).filter(k=>(l.formats||[]).includes(k)).map(k=>FORMAT[k]).join(' · ')}
 const coverOf=c=>[courseTopic(c)?.cover,c.cover].find(nonempty)||'';
 function courseCards(q='', collection=courses){
- return collection.filter(c=>!q||`${c.title} ${c.description}`.toLowerCase().includes(q)).map(c=>{
-  let ls=lessons.filter(l=>l.course_id===c.id),n=ls.filter(l=>lprog[l.id]?.done).length;
-  return `<div class="course-tile"><button class="tile" data-course="${esc(c.id)}"><span class="cover optional-tile-cover">${optionalCover(coverOf(c))}</span><strong>${esc(courseTitle(c))}</strong><p class="detail">${esc(c.description)}</p>${progressMarkup(lessonStats(ls))}</button></div>`}).join('');
+ return collection.filter(c=>!q||`${c.title} ${c.description}`.toLowerCase().includes(q)).map(c=>
+  visualCard({title:courseTitle(c),cover:coverOf(c),action:`data-course="${esc(c.id)}"`,progress:lessonStats(lessons.filter(l=>l.course_id===c.id))})
+ ).join('');
 }
 function lessonImagePath(path){return String(path||'').replace(/^\/(?=assets\/)/,'')}
-function lessonCard(l,n,showLabel=true){
- const d=lprog[l.id]?.done,f=formats(l),tick=d?'<i class="tick" aria-label="Completada">✓</i>':'',label=showLabel?`<span class="card-ribbon">Lección ${n}</span>`:'';
- const cover=optionalCover(l.cover);
- return `<button class="path-card lesson-path-card${d?' done':''}" data-lesson="${esc(l.id)}"><span class="path-visual">${cover}${tick}</span><span class="path-copy">${label}<strong>${esc(l.title)}</strong>${cardDescriptionMarkup(cardDescription(l.subtitle,l.description))}${progressMarkup(lessonStats([l]))}</span></button>`;
+function lessonCard(l,n,showNumber=true){
+ return visualCard({title:l.title,cover:l.cover,label:'Lección',number:showNumber?n:undefined,
+  action:`data-lesson="${esc(l.id)}"`,progress:lessonStats([l]),done:!!lprog[l.id]?.done});
 }
 function groups(c,ls,all){
  let g=modules.filter(m=>m.course_id===c.id).map(m=>({title:m.title,a:ls.filter(l=>l.module_id===m.id)})),rest=ls.filter(l=>!modules.some(m=>m.id===l.module_id));
@@ -50,7 +47,7 @@ function courseHtml(c,ls){
  const gs=groups(c,ls,true),done=ls.filter(l=>lprog[l.id]?.done).length,num=new Map(ls.map((l,i)=>[l.id,i+1]));
  let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
  const g=gs[i];
- const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{const n=x.a.filter(l=>lprog[l.id]?.done).length;return `<button class="tile season${k===i?' active':''}" data-season="${k}"><strong>${esc(x.title)}</strong><p class="detail">${x.a.length?`${n} de ${x.a.length} lecciones`:'Próximamente'}</p>${progressMarkup(lessonStats(x.a))}</button>`}).join('')}</div>`:'';
+ const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{return `<button class="tile season${k===i?' active':''}" data-season="${k}"><span class="card-ribbon">Tema</span><strong>${esc(x.title)}</strong>${progressMarkup(lessonStats(x.a),'card-progress')}</button>`}).join('')}</div>`:'';
  const body=g&&g.a.length?`<div class="grid lessons lesson-list">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
  return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${progressMarkup(lessonStats(ls),'summary-progress')}</section>${tabs}<section class="section">${body}</section>`;
 }
@@ -88,10 +85,9 @@ function afterCourse(){
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
  if(directLesson(l.course_id)?.id===l.id&&user&&!lprog[l.id])saveLesson(l.id,{});
  let d=detail[l.id];if(!d){loadLesson(l);return}
- document.querySelectorAll('#content .vhost[data-asset]').forEach(async h=>{
-  let a=d.assets[h.dataset.asset],pos=`${h.dataset.b}:${a.key}`,poster;
-  if(a.poster&&d.assets[a.poster]&&d.assets[a.poster].provider!=='drive'){try{poster=(await Media.resolve({...d.assets[a.poster],assetId:d.assets[a.poster].id})).url}catch(e){console.warn(e)}}
-  if(!h.isConnected)return;
+ document.querySelectorAll('#content .vhost[data-asset]').forEach(h=>{
+  const a=d.assets[h.dataset.asset],pos=`${h.dataset.b}:${a.key}`;
+  const poster=d.assets[a.poster];
   Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster,start:lprog[l.id]?.positions?.[pos]||0,onPosition:t=>saveLesson(l.id,{positions:{[pos]:t}})});
  });
 }

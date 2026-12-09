@@ -120,7 +120,10 @@ const Media = (() => {
     entry.blobs.push(blob);
     const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });
     el.append(tr); if (t.lang === 'es') tr.track.mode = 'showing';
-   } catch (e) { console.warn('Subtítulo no disponible', t.location, e); entry.note.textContent = 'Algunos subtítulos no se pudieron cargar.' }
+   } catch (e) { console.warn('Subtítulo no disponible', t.location, e); if (!entry.dead && !entry.subtitleWarning) {
+     entry.subtitleWarning = make('p', { className: 'pnote', textContent: 'Algunos subtítulos no se pudieron cargar.' });
+     el.parentElement?.append(entry.subtitleWarning);
+    } }
   }));
  }
 
@@ -157,7 +160,7 @@ const Media = (() => {
   return async ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
    if (opts.title) el.setAttribute('aria-label', opts.title);
-   if (tag === 'video') { el.playsInline = true; if (opts.poster) el.poster = opts.poster }
+   if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
    let resumeAt = opts.start || 0, saved = Math.floor(resumeAt), retries = 0;
    const save = force => { if (!opts.onPosition || el.readyState < 1) return; const t = el.ended ? 0 : Math.floor(el.currentTime); if (t !== saved && (force || Math.abs(t - saved) >= 15)) { saved = t; opts.onPosition(t) } };
    el.addEventListener('loadedmetadata', () => { if (resumeAt > 0 && resumeAt < el.duration - 3) el.currentTime = resumeAt });
@@ -167,8 +170,9 @@ const Media = (() => {
    el.addEventListener('error', async () => {
     if (entry.dead) return;
     if (retries++ >= 1) { entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
+    const shouldPlay = !el.paused || entry.autoplay;
     resumeAt = el.currentTime || resumeAt;
-    try { const fresh=await resolve(ref); if(entry.dead)return; el.src = fresh.url; el.load() } catch (e) { entry.note.textContent = e.message }
+    try { const fresh=await resolve(ref); if(entry.dead)return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) } catch (e) { entry.note.textContent = e.message }
    });
    el.src = url;
    const speed = make('select', { ariaLabel: 'Velocidad' });
@@ -194,10 +198,13 @@ const Media = (() => {
      try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(wasPlaying&&el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
     };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
-    el.addEventListener('playing',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
+    el.addEventListener('playing',()=>{entry.autoplay=false;entry.note.textContent=''});
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
    }
-   if (tag === 'video') addTracks(el, asset, entry);
+   if (tag === 'video') {
+    if (asset.provider === 'r2') el.addEventListener('loadeddata', () => addTracks(el, asset, entry), { once: true });
+    else addTracks(el, asset, entry);
+   }
   };
  }
 
@@ -219,24 +226,68 @@ const Media = (() => {
  async function mount(host, asset, opts = {}) {
   const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false }; active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
-  const open = async () => {
-  if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
-  host.textContent='Cargando…';
-  try {
-   const src = await resolve(ref);
-   if (entry.dead) return;
-   const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
-   if (src.embed) {
-    if(asset.kind==='video') driveVideo(box,src,opts,entry);
-    else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
-    if (['image','animation'].includes(asset.kind)) { const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Ampliar imagen'}); expand.onclick=()=>{if(!entry.close)entry.close=overlay(frame(src.url,opts.title||'Imagen de Drive'),'Imagen ampliada',()=>{entry.close=null})};box.append(expand); }
-   } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
-   if (!entry.dead) host.replaceChildren(box, entry.note);
-  } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=open;host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
+  const r2Video = asset.kind === 'video' && asset.provider === 'r2';
+  const open = async (autoplay = false, button) => {
+   if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
+   entry.autoplay = autoplay;
+   if (button) {
+    button.disabled = true;
+    button.lastElementChild.textContent = 'Conectando con R2…';
+   } else host.textContent='Cargando…';
+   try {
+    const src = await resolve(ref);
+    if (entry.dead) return;
+    const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
+    if (src.embed) {
+     if(asset.kind==='video') driveVideo(box,src,opts,entry);
+     else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
+     if (['image','animation'].includes(asset.kind)) { const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Ampliar imagen'}); expand.onclick=()=>{if(!entry.close)entry.close=overlay(frame(src.url,opts.title||'Imagen de Drive'),'Imagen ampliada',()=>{entry.close=null})};box.append(expand); }
+    } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
+    if (!entry.dead) {
+     host.replaceChildren(box, entry.note);
+     if (autoplay && entry.el) {
+      entry.note.textContent = 'Cargando video…';
+      entry.el.play().catch(e => {
+       if (!entry.dead && e.name === 'NotAllowedError') entry.note.textContent = 'Pulsa Reproducir para iniciar el video.';
+      });
+     }
+    }
+   } catch (e) { if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=()=>open(autoplay);host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
   };
-  // Solo se solicitan firmas y metadatos de los videos cercanos al viewport.
+  // Las portadas se cargan por separado. R2 sirve el video cuando se solicita.
+  const loadPoster = async (preview) => {
+   if (!opts.poster || opts.poster.provider === 'drive') return;
+   try {
+    const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
+    if (entry.dead) return;
+    entry.posterUrl = url;
+    if (entry.el?.tagName === 'VIDEO') entry.el.poster = url;
+    if (preview?.isConnected) {
+     const img = make('img', { alt: '', src: url });
+     img.onerror = () => img.remove();
+     preview.prepend(img);
+    }
+   } catch (e) { console.warn('Portada no disponible', e) }
+  };
+  if (r2Video && !asset.resource) {
+   const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
+   preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
+   preview.append(make('span', { textContent: '▶ Reproducir video' }));
+   preview.onclick = () => open(true, preview);
+   host.replaceChildren(preview);
+   if ('IntersectionObserver' in window) {
+    entry.posterObserver = new IntersectionObserver(entries => {
+     if (!entries.some(x => x.isIntersecting)) return;
+     entry.posterObserver.disconnect();
+     loadPoster(preview);
+    }, { rootMargin: '100px 0px' });
+    if (opts.poster) entry.posterObserver.observe(host);
+   } else loadPoster(preview);
+   return;
+  }
+  if (asset.kind === 'video') loadPoster();
   if(asset.kind==='video'&&!asset.resource&&'IntersectionObserver' in window){
-   const load=make('button',{type:'button',className:'eros-load',textContent:'▶ Preparar video'}); load.onclick=open;host.replaceChildren(load);
+   const load=make('button',{type:'button',className:'eros-load',textContent:'▶ Preparar video'}); load.onclick=()=>open();host.replaceChildren(load);
    entry.observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))open()},{rootMargin:'100px 0px'});entry.observer.observe(host);
   }else await open();
  }
@@ -244,7 +295,7 @@ const Media = (() => {
  // Guarda posición, detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
+   e.flush?.(); e.dead = true; e.observer?.disconnect(); e.posterObserver?.disconnect(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }
