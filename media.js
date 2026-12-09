@@ -72,6 +72,41 @@ const Media = (() => {
   }
   return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
+ // Convierte los diálogos ASS a SRT para reutilizar la presentación WebVTT.
+ function assToSrt(text) {
+  let inEvents = false, fields = [];
+  const events = [];
+  const time = value => {
+   const match = value.trim().match(/^(\d+):([0-5]\d):([0-5]\d)\.(\d{2})$/);
+   if (!match) return NaN;
+   const [, h, m, s, cs] = match;
+   return ((+h * 3600 + +m * 60 + +s) * 1000) + +cs * 10;
+  };
+  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+   const header = line.trim().match(/^\[([^\]]+)\]$/);
+   if (header) { inEvents = /^events$/i.test(header[1]); fields = []; continue }
+   if (!inEvents) continue;
+   const event = line.match(/^\s*(Format|Dialogue):\s*(.*)$/i);
+   if (!event) continue;
+   if (event[1].toLowerCase() === 'format') {
+    fields = event[2].toLowerCase().split(',').map(field => field.trim());
+    continue;
+   }
+   const startIndex = fields.indexOf('start'), endIndex = fields.indexOf('end');
+   if (startIndex < 0 || endIndex < 0 || fields.at(-1) !== 'text') continue;
+   const values = event[2].split(',');
+   if (values.length < fields.length) continue;
+   const start = time(values[startIndex]), end = time(values[endIndex]);
+   if (!(end > start)) continue;
+   const caption = values.slice(fields.length - 1).join(',')
+    .replace(/\{[^}]*\}/g, '').replace(/\\[Nnh]/g, ' ').trim();
+   if (caption) events.push({ start, end, caption });
+  }
+  if (!events.length) throw new Error('El subtítulo ASS no contiene diálogos válidos.');
+  return events.sort((a, b) => a.start - b.start).map(({ start, end, caption }) =>
+   stamp(start) + ' --> ' + stamp(end) + '\n' + caption
+  ).join('\n\n');
+ }
  const getTrack = async (asset, t, i) => { for (let n = 0; ; n++) { try { const { url } = await resolve({ provider: t.provider || asset.provider, location: t.location, assetId: asset.id, track: i }); const res = await fetch(url, { cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.text() } catch (e) { if (n >= 2) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))) } } };
 
  // Los subtítulos se descargan y se entregan como blob: así el video no necesita crossorigin.
@@ -79,7 +114,8 @@ const Media = (() => {
   await Promise.all((asset.tracks || []).map(async (t, i) => {
    try {
     const text = await getTrack(asset, t, i);
-    const blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
+    const source = /\.ass(?:[?#]|$)/i.test(t.location) ? assToSrt(text) : text;
+    const blob = URL.createObjectURL(new Blob([srtToVtt(source)], { type: 'text/vtt' }));
     if (entry.dead) { URL.revokeObjectURL(blob); return }
     entry.blobs.push(blob);
     const tr = make('track', { kind: 'subtitles', srclang: t.lang, label: t.label || t.lang, src: blob });
