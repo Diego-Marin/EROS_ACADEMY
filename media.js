@@ -9,8 +9,8 @@ const Media = (() => {
   async supabase(ref) { const { data, error } = await db.storage.from('eros-private').createSignedUrl(ref.location, 4 * 3600); if (error) throw error; return { url: https(data.signedUrl) } },
   async r2(ref) {
    if (/^https:\/\//i.test(ref.location)) return { url: https(ref.location) };
-   const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track } });
-   if (error || !data?.url) throw new Error('No se pudo abrir el archivo de Cloudflare R2.'); return { url: https(data.url) };
+   const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track, preview: ref.preview } });
+   if (error || !data?.url || (ref.preview && data.preview !== true)) throw new Error('No se pudo abrir el archivo de Cloudflare R2.'); return { url: https(data.url) };
   },
   async local(ref) {
    const path=String(ref.location).replace(/^\/(?=assets\/)/,'');
@@ -274,13 +274,10 @@ const Media = (() => {
   link: ({ box, url }) => box.append(link(url, 'Abrir recurso'))
  };
 
- function setPreviewImage(preview, url, fallback) {
+ function setPreviewImage(preview, url) {
   if (!url) return;
   const img = make('img', { alt: '', src: url });
-  img.onerror = () => {
-   img.remove();
-   if (fallback && fallback !== url) setPreviewImage(preview, fallback);
-  };
+  img.onerror = () => img.remove();
   preview.querySelector('img')?.remove();
   preview.prepend(img);
  }
@@ -289,7 +286,7 @@ const Media = (() => {
   const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
   preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
   preview.append(make('span', { textContent: '▶ Reproducir video' }));
-  setPreviewImage(preview, entry.posterUrl || entry.coverUrl, entry.coverUrl);
+  setPreviewImage(preview, entry.posterUrl);
   entry.preview = preview;
   return preview;
  }
@@ -309,17 +306,12 @@ const Media = (() => {
   active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
   const r2Video = asset.kind === 'video' && asset.provider === 'r2';
-  if (r2Video && opts.cover) {
-   try {
-    const url = new URL(opts.cover.replace(/^\/(?=assets\/)/, ''), window.location.href);
-    if (['http:', 'https:', 'file:'].includes(url.protocol)) entry.coverUrl = url.href;
-   } catch (_) {}
-  }
   const open = async (autoplay = false, button) => {
    if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
    entry.autoplay = autoplay;
    const startedAt = performance.now();
    if (button) {
+    button.disabled = true;
     if (autoplay) button.lastElementChild.textContent = 'Solicitando enlace…';
     entry.delay = setTimeout(() => {
      button.lastElementChild.textContent = 'Esperando el enlace del video…';
@@ -355,34 +347,34 @@ const Media = (() => {
     const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
     if (entry.dead) return;
     entry.posterUrl = url;
-    if (entry.preview) setPreviewImage(entry.preview, url, entry.coverUrl);
+    if (entry.preview) setPreviewImage(entry.preview, url);
     else if (entry.el?.tagName === 'VIDEO' && !r2Video) entry.el.poster = url;
    } catch (e) { console.warn('Portada no disponible', e) }
   };
   if (r2Video && !asset.resource) {
    const preview = videoPreview(entry, opts);
-   const prepare = () => {
-    if (!entry.started && !entry.dead) {
-     loadPoster();
-     return open(false, preview);
+   const loadThumbnail = async () => {
+    if (opts.poster && opts.poster.provider !== 'drive') return loadPoster();
+    if (/^https:\/\//i.test(ref.location)) return;
+    try {
+     const { url } = await resolve({ ...ref, preview: true });
+     if (entry.dead) return;
+     entry.posterUrl = url;
+     if (entry.preview && !entry.preview.hidden) setPreviewImage(entry.preview, url);
+    } catch (_) {
+     // La miniatura es opcional. El video se puede reproducir sin ella.
     }
    };
-   preview.onclick = () => {
-    if (entry.started) {
-     entry.autoplay = true;
-     preview.lastElementChild.textContent = 'Solicitando enlace…';
-     return;
-    }
-    loadPoster();
-    return open(true, preview);
-   };
+   preview.onclick = () => open(true, preview);
    host.replaceChildren(preview);
    if ('IntersectionObserver' in window) {
     entry.observer = new IntersectionObserver(entries => {
-     if (entries.some(x => x.isIntersecting)) prepare();
+     if (!entries.some(x => x.isIntersecting)) return;
+     entry.observer.disconnect();
+     loadThumbnail();
     }, { threshold: 0.15 });
     entry.observer.observe(host);
-   } else await prepare();
+   } else loadThumbnail();
    return;
   }
   if (asset.kind === 'video') loadPoster();

@@ -35,9 +35,148 @@
               ],
               "cover": "assets/psicologia.jpg",
               "desc": "Descubre cómo surgen la atracción y las preferencias de pareja."
+            },
+            {
+              "title": "Comprender el deseo femenino. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+              "slug": "deseo-y-respuesta-sexual",
+              "aliases": [
+                "deseo-y-respuesta-sexual",
+                "construir-intimidad",
+                "consentimiento-y-comunicacion-intima",
+                "comunicacion-durante-la-intimidad",
+                "salud-y-seguridad-sexual",
+                "higiene-y-prevencion-de-its"
+              ],
+              "topics": [
+                "Psicología del deseo",
+                "Deseo espontáneo y responsivo",
+                "Factores de excitación e inhibición",
+                "Influencia del contexto emocional",
+                "Confianza e intimidad",
+                "Preferencias sexuales",
+                "Comunicación del deseo",
+                "Consentimiento y autonomía",
+                "Salud y seguridad sexual"
+              ],
+              "cover": "assets/",
+              "desc": "Comprende el deseo y los factores que influyen en él."
+            },
+            {
+              "title": "Comunicación y señales de interés. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+              "slug": "comunicacion-y-senales-de-interes",
+              "aliases": [],
+              "topics": [
+                "Comunicación verbal y no verbal",
+                "Lenguaje corporal",
+                "Señales de interés romántico",
+                "Reciprocidad",
+                "Señales ambiguas",
+                "Escucha activa",
+                "Expresión de preferencias",
+                "Reconocer el desinterés",
+                "Límites y rechazo"
+              ],
+              "cover": "assets/",
+              "desc": "Reconoce el interés mutuo y aprende a comunicarte con claridad."
             }
           ],
           "desc": "Comprende la atracción, el deseo y las señales de interés."
+        },
+        {
+          "title": "Mentalidad y confianza. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "slug": "autoestima-y-autoconocimiento",
+          "aliases": [
+            "autoestima-y-autoconocimiento",
+            "confianza-y-presencia",
+            "gestion-del-rechazo",
+            "autonomia-emocional"
+          ],
+          "topics": [
+            "Identidad",
+            "valores",
+            "diálogo interior",
+            "Seguridad",
+            "postura",
+            "expresión personal",
+            "Resiliencia",
+            "miedo al juicio",
+            "tolerancia a la incertidumbre",
+            "Hábitos",
+            "vida propia",
+            "límites"
+          ],
+          "cover": "assets/topics/autoestima-y-autoconocimiento.svg",
+          "desc": "Desarrolla autoestima, seguridad y autonomía emocional."
+        },
+        {
+          "title": "Atracción y coqueteo. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "slug": "fundamentos-de-la-atraccion",
+          "aliases": [
+            "fundamentos-de-la-atraccion",
+            "lenguaje-corporal",
+            "el-arte-del-coqueteo",
+            "expresar-interes-y-aceptar-limites"
+          ],
+          "topics": [
+            "Preferencias individuales",
+            "compatibilidad",
+            "reciprocidad",
+            "Comunicación no verbal",
+            "contexto",
+            "señales ambiguas",
+            "Humor",
+            "espontaneidad",
+            "interés mutuo",
+            "Claridad",
+            "consentimiento",
+            "rechazo"
+          ],
+          "cover": "assets/topics/fundamentos-de-la-atraccion.svg",
+          "desc": "Aprende a expresar interés con naturalidad y confianza."
+        },
+        {
+          "title": "Conversación y conexión. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "slug": "conversaciones-naturales",
+          "aliases": [
+            "conversaciones-naturales",
+            "comunicacion-digital"
+          ],
+          "topics": [
+            "Escucha",
+            "preguntas",
+            "intercambio",
+            "Mensajes",
+            "expectativas",
+            "reciprocidad"
+          ],
+          "cover": "assets/topics/conversaciones-naturales.svg",
+          "desc": "Cultiva conversaciones auténticas y conexiones significativas."
+        },
+        {
+          "title": "Citas y romance. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "slug": "la-primera-cita",
+          "aliases": [
+            "la-primera-cita",
+            "romanticismo-cotidiano",
+            "de-la-cita-a-la-conexion",
+            "compatibilidad-en-las-citas"
+          ],
+          "topics": [
+            "Invitación",
+            "planificación",
+            "comodidad",
+            "Detalles",
+            "atención",
+            "afecto",
+            "Interés mutuo",
+            "expectativas",
+            "comunicación",
+            "Valores",
+            "ritmos",
+            "decisiones"
+          ],
+          "cover": "assets/topics/la-primera-cita.svg",
+          "desc": "Aprende a construir citas y vínculos románticos."
         }
       ]
     },

@@ -306,3 +306,18 @@ body[data-area]:not([data-area=""]) #mobileNavigation button.active{color:var(--
 /* Fondo del catálogo */
 body{background:#070709}
 .path-card{box-shadow:0 6px 18px #0004}
+
+/* Catálogo de escritorio */
+@media (min-width:701px) and (pointer:fine),(min-width:951px){
+ :root{--sidebar:248px}
+ main{width:calc(100% - var(--sidebar));max-width:1552px;padding:88px clamp(28px,4vw,60px) 64px}
+ .path-gallery.path-root,.path-gallery.topic-gallery,.grid.lessons.lesson-list,.grid.lessons.technique-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;
+ }
+ .path-gallery.path-root{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+ .path-card{min-height:242px}
+ .path-card .path-copy{padding:22px;gap:10px}
+ .path-card .path-copy>strong{max-width:100%;font-size:clamp(26px,2.7vw,40px)}
+ .path-visual::after{background:linear-gradient(180deg,#0d0914ad,#0d091455 42%,#0d0914f0)}
+ .lmain{max-width:940px;margin-inline:auto}
+}

@@ -85,12 +85,10 @@ function afterCourse(){
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
  if(directLesson(l.course_id)?.id===l.id&&user&&!lprog[l.id])saveLesson(l.id,{});
  let d=detail[l.id];if(!d){loadLesson(l);return}
- const course=courses.find(c=>c.id===l.course_id);
- const cover=l.cover||l.banner||(course&&coverOf(course));
  document.querySelectorAll('#content .vhost[data-asset]').forEach(h=>{
   const a=d.assets[h.dataset.asset];
   const poster=d.assets[a.poster];
-  Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster,cover});
+  Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster});
  });
 }
 // Las escrituras van en cola para que nota y avance no se pisen.
