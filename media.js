@@ -10,7 +10,9 @@ const Media = (() => {
   async r2(ref) {
    if (/^https:\/\//i.test(ref.location)) return { url: https(ref.location) };
    const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track, preview: ref.preview } });
-   if (error || !data?.url || (ref.preview && data.preview !== true)) throw new Error('No se pudo abrir el archivo de Cloudflare R2.'); return { url: https(data.url) };
+   if (error || !data?.url) throw new Error('No se pudo abrir el archivo de Cloudflare R2.');
+   if (ref.preview && data.preview !== true) throw new Error('La función media-url aún no entrega miniaturas.');
+   return { url: https(data.url) };
   },
   async local(ref) {
    const path=String(ref.location).replace(/^\/(?=assets\/)/,'');
@@ -34,6 +36,7 @@ const Media = (() => {
   surface.append(f);wrap.append(surface);box.append(wrap);
   const measure=()=>{
    if(entry.dead)return;
+   if(wrap.classList.contains('eros-drive-cinema')){surface.style.cssText='';return}
    const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
    const scale=Math.min(1,w/888,h/483);
    Object.assign(surface.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
@@ -43,14 +46,43 @@ const Media = (() => {
   entry.driveCleanup=()=>{window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
   requestAnimationFrame(measure);
   const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
-  const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
+  const fitSubtitles=make('button',{type:'button',className:'eros-expand',textContent:'Ajustar a franja de subtítulos'});
+  fitSubtitles.setAttribute('aria-pressed','false');
+  fitSubtitles.onclick=()=>{
+   const enabled=wrap.classList.toggle('eros-drive-caption-band');
+   fitSubtitles.setAttribute('aria-pressed',String(enabled));
+   requestAnimationFrame(measure);
+  };
+  const bar=make('div',{className:'pbar'});bar.append(fitSubtitles,cinema);box.append(bar);
   cinema.onclick=()=>{
    if(entry.close||entry.dead)return;
-   const placeholder=make('div',{className:'eros-cinema-placeholder'});
-   placeholder.style.height=`${wrap.getBoundingClientRect().height}px`;
-   wrap.before(placeholder);
-   const restore=()=>{placeholder.replaceWith(wrap);entry.close=null;requestAnimationFrame(measure)};
-   try{entry.close=overlay(wrap,opts.title||'Modo cine de Drive',restore,true);requestAnimationFrame(measure)}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine Drive:',e)}
+   // El iframe permanece conectado para que Drive conserve la reproducción.
+   const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar modo cine'});
+   const overflow=document.body.style.overflow;
+   const keydown=e=>{if(e.key==='Escape'){e.preventDefault();entry.close?.()}};
+   const restore=()=>{
+    entry.close=null;
+    if (wrap.matches('.eros-drive-cinema') && typeof wrap.hidePopover==='function') wrap.hidePopover();
+    wrap.removeAttribute('popover');
+    wrap.classList.remove('eros-drive-cinema');
+    close.remove();
+    document.removeEventListener('keydown',keydown);
+    document.body.style.overflow=overflow;
+    if(!entry.dead) cinema.focus({preventScroll:true});
+    requestAnimationFrame(measure);
+   };
+   close.onclick=restore;
+   entry.close=restore;
+   wrap.classList.add('eros-drive-cinema');
+   wrap.append(close);
+   if(typeof wrap.showPopover==='function'){
+    wrap.setAttribute('popover','manual');
+    try{wrap.showPopover()}catch(_){wrap.removeAttribute('popover')}
+   }
+   document.body.style.overflow='hidden';
+   document.addEventListener('keydown',keydown);
+   close.focus({preventScroll:true});
+   requestAnimationFrame(measure);
   };
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
@@ -193,7 +225,7 @@ const Media = (() => {
   btn.onclick=()=>{if(entry.close)return;const large=make('img',{src:img.currentSrc||url,alt:img.alt});entry.close=overlay(large,'Imagen ampliada',()=>{entry.close=null})};box.append(btn);
  }
  function timed(tag) {
-  return async ({ box, asset, url, opts, entry, ref }) => {
+  return ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
    if (opts.title) el.setAttribute('aria-label', opts.title);
    if (tag === 'video') { el.playsInline = true; if (entry.posterUrl && asset.provider !== 'r2') el.poster = entry.posterUrl }
@@ -238,14 +270,20 @@ const Media = (() => {
      if(entry.close||entry.dead)return;
      const placeholder=make('div',{className:'eros-cinema-placeholder'});
      placeholder.style.height=`${el.getBoundingClientRect().height}px`;
-     const wasPlaying=!el.paused;const time=el.currentTime;
+     const touch=matchMedia('(pointer:coarse)').matches;
+    const hadControls=el.controls;
+    const time=el.currentTime;
+    const toggle=()=>{if(el.paused)el.play().catch(()=>{});else el.pause()};
+    if(touch){el.controls=false;el.addEventListener('click',toggle)}
      el.before(placeholder);
      const restore=()=>{
       const playing=!el.paused;const position=el.currentTime;
+      el.controls=hadControls;
+      el.removeEventListener('click',toggle);
       placeholder.replaceWith(el);entry.close=null;
       if(!entry.dead){if(Number.isFinite(position)&&Math.abs(el.currentTime-position)>0.5)try{el.currentTime=position}catch(_){};if(playing&&el.paused)el.play().catch(()=>{})}
      };
-     try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(wasPlaying&&el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
+     try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
     };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{entry.autoplay=false;entry.note.textContent=''});
@@ -274,10 +312,10 @@ const Media = (() => {
   link: ({ box, url }) => box.append(link(url, 'Abrir recurso'))
  };
 
- function setPreviewImage(preview, url) {
+ function setPreviewImage(preview, url, onError) {
   if (!url) return;
   const img = make('img', { alt: '', src: url });
-  img.onerror = () => img.remove();
+  img.onerror = () => { img.remove(); onError?.(); };
   preview.querySelector('img')?.remove();
   preview.prepend(img);
  }
@@ -286,7 +324,7 @@ const Media = (() => {
   const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
   preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
   preview.append(make('span', { textContent: '▶ Reproducir video' }));
-  setPreviewImage(preview, entry.posterUrl);
+  setPreviewImage(preview, entry.posterUrl, entry.onPreviewError);
   entry.preview = preview;
   return preview;
  }
@@ -295,6 +333,7 @@ const Media = (() => {
   entry.autoplay = true;
   if (!entry.el) return;
   entry.note.textContent = 'Cargando video…';
+  entry.el.preload = 'auto';
   entry.el.play().catch(e => {
    if (!entry.dead && e.name === 'NotAllowedError') entry.note.textContent = 'Pulsa Reproducir para iniciar el video.';
   });
@@ -306,6 +345,28 @@ const Media = (() => {
   active.add(entry);
   const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
   const r2Video = asset.kind === 'video' && asset.provider === 'r2';
+  // Preparar la firma por adelantado evita perder el gesto del usuario en móvil.
+  // El MP4 se asigna recién al abrir el reproductor.
+  const warmVideo = () => {
+   if (entry.signing || entry.dead) return;
+   const started = performance.now();
+   entry.signing = resolve(ref).then(src => {
+    const signed = { ...src, signedAt: Date.now(), linkSeconds: ((performance.now() - started) / 1000).toFixed(1) };
+    if (!entry.dead) entry.signed = signed;
+    return signed;
+   }).catch(() => null).finally(() => { entry.signing = null });
+  };
+  const diagnostics = r2Video && make('details', { className: 'r2-diagnostics' });
+  const metrics = r2Video && make('p');
+  const thumbnailStatus = r2Video && make('p', { textContent: 'Miniatura: pendiente.' });
+  if (r2Video) {
+   diagnostics.append(make('summary', { textContent: 'Diagnóstico de R2' }), metrics, thumbnailStatus);
+   entry.onPreviewError = () => {
+    if (entry.dead) return;
+    entry.posterUrl = '';
+    thumbnailStatus.textContent = 'Miniatura: el navegador no pudo abrir el JPG. Verifica que exista junto al MP4 y que el nombre termine en .mp4.preview.jpg para un archivo MP4.';
+   };
+  }
   const open = async (autoplay = false, button) => {
    if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
    entry.autoplay = autoplay;
@@ -318,19 +379,56 @@ const Media = (() => {
     }, 8000);
    } else host.textContent='Cargando…';
    try {
-    const warm = entry.warm; entry.warm = null;
-    const src = await (warm || resolve(ref)).catch(() => resolve(ref));
+    let src = entry.signed;
+    if (!src || Date.now() - src.signedAt > 30 * 60 * 1000) {
+     src = (entry.signing ? await entry.signing : null) || await resolve(ref);
+    }
     clearTimeout(entry.delay);
-    const linkSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+    const linkSeconds = src.linkSeconds ?? ((performance.now() - startedAt) / 1000).toFixed(1);
     if (entry.dead) return;
     const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
     if (src.embed) {
      if(asset.kind==='video') driveVideo(box,src,opts,entry);
      else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
      if (['image','animation'].includes(asset.kind)) { const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Ampliar imagen'}); expand.onclick=()=>{if(!entry.close)entry.close=overlay(frame(src.url,opts.title||'Imagen de Drive'),'Imagen ampliada',()=>{entry.close=null})};box.append(expand); }
-    } else await (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
+    } else {
+     (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
+    }
     if (!entry.dead) {
      host.replaceChildren(box, entry.note);
+     if (r2Video) {
+      const compare = link(src.url, 'Abrir el mismo MP4 directamente desde R2');
+      compare.onclick = () => {
+       if (!entry.el.hasAttribute('src')) return;
+       clearTimeout(entry.delay);
+       // Libera la conexión del reproductor para comparar con una sola descarga.
+       entry.el.pause();
+       entry.el.removeAttribute('src');
+       entry.el.load();
+       entry.note.textContent = '';
+       const reopen = make('button', { type: 'button', className: 'secondary', textContent: 'Volver a probar en EROS' });
+       reopen.onclick = () => {
+        entry.el.src = src.url;
+        playVideo(entry);
+        reopen.remove();
+       };
+       entry.note.after(reopen);
+      };
+      diagnostics.append(compare);
+      host.append(diagnostics);
+      const mp4Start = performance.now();
+      let frameReady = false;
+      metrics.textContent = `Firma del enlace: ${linkSeconds} s · primer fotograma: pendiente`;
+      const updateMetrics = () => {
+       if (frameReady || entry.el.readyState < 2) return;
+       frameReady = true;
+       const frame = `${((performance.now() - mp4Start) / 1000).toFixed(1)} s`;
+       metrics.textContent = `Firma del enlace: ${linkSeconds} s · primer fotograma: ${frame}`;
+      };
+      updateMetrics();
+      entry.el.addEventListener('loadeddata', updateMetrics, { once: true });
+      entry.el.addEventListener('canplay', updateMetrics, { once: true });
+     }
      if (r2Video && entry.el.readyState < 2) {
       entry.delay = setTimeout(() => {
        if (entry.dead || entry.el.readyState >= 2 || entry.el.error) return;
@@ -348,22 +446,32 @@ const Media = (() => {
     const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
     if (entry.dead) return;
     entry.posterUrl = url;
-    if (entry.preview) setPreviewImage(entry.preview, url);
+    if (entry.preview) {
+     if (r2Video) thumbnailStatus.textContent = 'Miniatura: imagen registrada en el catálogo.';
+     setPreviewImage(entry.preview, url, entry.onPreviewError);
+    }
     else if (entry.el?.tagName === 'VIDEO' && !r2Video) entry.el.poster = url;
-   } catch (e) { console.warn('Portada no disponible', e) }
+   } catch (e) {
+    if (r2Video && !entry.dead) thumbnailStatus.textContent = 'Miniatura: no se pudo obtener la imagen registrada.';
+    console.warn('Portada no disponible', e);
+   }
   };
   if (r2Video && !asset.resource) {
    const preview = videoPreview(entry, opts);
    const loadThumbnail = async () => {
     if (opts.poster && opts.poster.provider !== 'drive') return loadPoster();
-    if (/^https:\/\//i.test(ref.location)) return;
+    if (/^https:\/\//i.test(ref.location)) {
+     thumbnailStatus.textContent = 'Miniatura: este video usa un enlace directo y requiere una imagen registrada.';
+     return;
+    }
     try {
      const { url } = await resolve({ ...ref, preview: true });
      if (entry.dead) return;
      entry.posterUrl = url;
-     if (entry.preview && !entry.preview.hidden) setPreviewImage(entry.preview, url);
-    } catch (_) {
-     // La miniatura es opcional. El video se puede reproducir sin ella.
+     thumbnailStatus.textContent = 'Miniatura: se obtuvo el enlace del JPG.';
+     if (entry.preview && !entry.preview.hidden) setPreviewImage(entry.preview, url, entry.onPreviewError);
+    } catch (e) {
+     if (!entry.dead) thumbnailStatus.textContent = `Miniatura: ${e.message}`;
     }
    };
    preview.onclick = () => open(true, preview);
@@ -372,12 +480,11 @@ const Media = (() => {
     entry.observer = new IntersectionObserver(entries => {
      if (!entries.some(x => x.isIntersecting)) return;
      entry.observer.disconnect();
+     warmVideo();
      loadThumbnail();
-     // Enlace del video listo antes del toque: al pulsar solo queda la descarga de R2.
-     if (!/^https:\/\//i.test(ref.location)) { entry.warm = resolve(ref); entry.warm.catch(() => {}) }
     }, { threshold: 0.15 });
     entry.observer.observe(host);
-   } else loadThumbnail();
+   } else { warmVideo(); loadThumbnail(); }
    return;
   }
   if (asset.kind === 'video') loadPoster();

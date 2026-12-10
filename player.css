@@ -74,3 +74,30 @@ dialog.eros-cinema .eros-overlay-close{z-index:5;top:calc(8px + env(safe-area-in
 .eros-r2-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.72}
 .eros-video-surface>.eros-r2-preview{position:absolute;inset:0;height:100%;max-height:none;aspect-ratio:auto}
 .eros-r2-preview[hidden]{display:none}
+
+.r2-diagnostics{margin-top:8px;font-size:13px;color:#c1b6bc}
+.r2-diagnostics summary{cursor:pointer;padding-block:6px}
+.r2-diagnostics p{margin:6px 0;font-size:inherit}
+
+/* Ajuste para 1280×720 con una franja inferior de 96 px. */
+.player.embed.video .eros-drive-frame.eros-drive-caption-band{padding-bottom:63.75%}
+.player.video video{aspect-ratio:auto}
+.player.video video:not([src]){aspect-ratio:16/9}
+.player.embed.video .eros-drive-frame.eros-drive-cinema{
+ position:fixed;inset:0;z-index:1000;margin:0;padding:0;
+ width:100vw;height:100dvh;max-width:none;max-height:none;
+ background:#000;border:0;border-radius:0;display:grid;place-items:center;
+ box-sizing:border-box;
+}
+.eros-drive-cinema::backdrop{background:#000}
+.eros-drive-cinema>.eros-drive-surface{
+ position:relative;inset:auto;width:min(100%,calc(100dvh * 16 / 9));
+ height:auto;aspect-ratio:16/9;
+}
+.eros-drive-cinema.eros-drive-caption-band>.eros-drive-surface{
+ width:min(100%,calc(100dvh * 80 / 51));aspect-ratio:80/51;
+}
+.eros-drive-cinema>.eros-overlay-close{
+ position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top,0px));
+ right:calc(8px + env(safe-area-inset-right,0px));
+}
