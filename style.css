@@ -338,3 +338,7 @@ body{background:#070709}
  #mobileNavigation button[aria-current="page"]{color:#ff788f}
  main{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 }
+
+.topic-video{padding:20px 0 24px;border-bottom:1px solid var(--course-border)}
+.topic-video>h2{margin:0 0 10px;color:#fff}
+.topic-video-body .block{margin-block:14px}

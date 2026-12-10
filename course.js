@@ -75,26 +75,82 @@ function lessonHtml(c,ls,l){
  let body=!d||d.loading?'<div class="empty">Cargando lección…</div>':d.error?`<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc(l.id)}">Reintentar</button></div>`:d.blocks.map(b=>blockHtml(b,d.assets)).join('')||'<div class="empty">Esta lección aún no tiene contenido.</div>';
  return `<div class="crumbs lesson-crumbs">${direct?`<button data-back="1">← ${esc(courseBackTitle(c))}</button>`:`<button data-course="${esc(c.id)}">← ${esc(courseTitle(c))}</button>${courseTopic(c)?.parent?'':`<span>Lección ${i+1} de ${ls.length}</span>`}`}</div><div class="llayout"><article class="lmain">${optionalCover(l.banner,'lbanner')}<h1 class="ltitle">${esc(direct?courseTitle(c):l.title)}</h1><p class="lsub">${esc(l.subtitle)}</p><div id="lessonProgressTop">${progressMarkup(lessonStats([l]),'summary-progress')}</div>${body}<p id="cstatus" role="status"></p><div class="lactions">${completionControl(l)}</div><div class="lnav">${prev?`<button class="secondary" data-lesson="${esc(prev.id)}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button class="secondary" data-lesson="${esc(next.id)}">${esc(next.title)} →</button>`:''}</div></article></div>`;
 }
+const inlineVideos = c => courseTopic(c)?.layout==='video-list';
+
+function videoListHtml(c,ls){
+ const d=detail['videos:'+c.id];
+ const videos=d?.blocks&&!d.error?ls.filter(l=>d.blocks.has(l.id)):[];
+ const body=!d||d.loading?'<p role="status">Cargando videos…</p>':d.error
+  ? `<div class="empty">${esc(d.error)} <button class="secondary" data-retry="${esc('videos:'+c.id)}">Reintentar</button></div>`
+  : videos.map(l=>`<section class="topic-video"><h2>${esc(l.title)}</h2><div class="topic-video-body">${d.blocks.get(l.id).map(b=>blockHtml(b,d.assets)).join('')}<button type="button" class="secondary" data-done="${esc(l.id)}" aria-pressed="${!!lprog[l.id]?.done}">${lprog[l.id]?.done?'Visto ✓':'Marcar como visto'}</button></div></section>`).join('')||'<p class="empty">Todavía no hay videos en este tema.</p>';
+ return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><article class="lmain"><h1 class="ltitle">${esc(courseTitle(c))}</h1>${body}<p id="cstatus" role="status"></p></article>`;
+}
+
+async function loadVideoList(c){
+ const key='videos:'+c.id;
+ const request=detail[key]={loading:true};
+ const ids=ordered(c).map(l=>l.id);
+ if(!ids.length){detail[key]={blocks:new Map(),assets:{}};render();return}
+ const [b,a]=await Promise.all([
+  db.from('lesson_blocks').select('*').in('lesson_id',ids).order('position'),
+  db.from('assets').select('*').eq('course_id',c.id)
+ ]);
+ if(detail[key]!==request)return;
+ const error=b.error||a.error;
+ const blocks=new Map();
+ if(!error){
+  for(const block of b.data){
+   if(!blocks.has(block.lesson_id))blocks.set(block.lesson_id,[]);
+   blocks.get(block.lesson_id).push(block);
+  }
+ }
+ detail[key]=error?{error:error.message}:{blocks,assets:Object.fromEntries(a.data.map(x=>[x.key,x]))};
+ if(getRoute()?.c===c.id)render();
+}
+
+function mountVideoSlots(root,assets,title){
+ root.querySelectorAll('.vhost[data-asset]').forEach(h=>{
+  const a=assets[h.dataset.asset];
+  const poster=assets[a.poster];
+  Media.mount(h,a,{title:h.dataset.title||a.alt||h.closest('.topic-video')?.querySelector('h2')?.textContent||title,poster});
+ });
+}
+
+function afterVideoList(c){
+ const d=detail['videos:'+c.id];
+ if(!d){loadVideoList(c);return}
+ if(!d.blocks)return;
+ mountVideoSlots($('#content'),d.assets,courseTitle(c));
+}
+
 function courseView(){
  let r=getRoute();if(!r)return '';
  let c=courses.find(x=>x.id===r.c);if(!c)return '';
  let ls=ordered(c),l=r.l&&ls.find(x=>x.id===r.l);
- return l?lessonHtml(c,ls,l):courseHtml(c,ls);
+ return inlineVideos(c)?videoListHtml(c,ls):l?lessonHtml(c,ls,l):courseHtml(c,ls);
 }
 function afterCourse(){
+ const c=courses.find(x=>x.id===getRoute()?.c);
+ if(c&&inlineVideos(c)){afterVideoList(c);return}
  let l=lessons.find(x=>x.id===getRoute()?.l);if(!l)return;
  if(directLesson(l.course_id)?.id===l.id&&user&&!lprog[l.id])saveLesson(l.id,{});
  let d=detail[l.id];if(!d){loadLesson(l);return}
- document.querySelectorAll('#content .vhost[data-asset]').forEach(h=>{
-  const a=d.assets[h.dataset.asset];
-  const poster=d.assets[a.poster];
-  Media.mount(h,a,{title:h.dataset.title||a.alt||l.title,poster});
- });
+ mountVideoSlots($('#content'),d.assets,l.title);
 }
 // Las escrituras van en cola para que nota y avance no se pisen.
 function refreshLessonProgress(id,msg){
  const route=getRoute(),c=courses.find(x=>x.id===route?.c);
- if(route?.l===id){
+ if(c&&inlineVideos(c)){
+  const button=Array.from(document.querySelectorAll('#content .topic-video [data-done]')).find(b=>b.dataset.done===id);
+  if(button){
+   const done=!!lprog[id]?.done;
+   button.disabled=false;
+   button.textContent=done?'Visto ✓':'Marcar como visto';
+   button.setAttribute('aria-pressed',String(done));
+   $('#cstatus').textContent=msg||'';
+   $('#navigation').innerHTML=navHtml('s'+courseStageId(c));
+  }
+ }else if(route?.l===id){
   const l=lessons.find(x=>x.id===id);
   if(l&&$('#lessonCompletion'))$('#lessonCompletion').outerHTML=completionControl(l);
   if(l&&$('#lessonProgressTop'))$('#lessonProgressTop').innerHTML=progressMarkup(lessonStats([l]),'summary-progress');
@@ -136,5 +192,5 @@ document.addEventListener('click',e=>{
  if(d.back){const c=courses.find(x=>x.id===getRoute()?.c);go(c?courseBackPage(c):'Cursos')}
  if(d.season!==undefined){let r=getRoute();if(r){season[r.c]=+d.season;render()}}
  if(d.retry){delete detail[d.retry];render()}
- if(d.done)saveLesson(d.done,{done:!lprog[d.done]?.done},'Avance guardado.');
+ if(d.done){b.disabled=true;saveLesson(d.done,{done:!lprog[d.done]?.done},'Avance guardado.')}
 });

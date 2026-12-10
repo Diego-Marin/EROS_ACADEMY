@@ -5,45 +5,35 @@
   "areas": [
     {
       "id": "atraccion",
-      "title": "Atracción y seducción.",
+      "title": "Atracción y seducción",
       "desc": "Psicología, confianza, atracción y conexión interpersonal.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
       "topics": [
         {
-          "title": "Comprender a las mujeres",
-          "slug": "comprender-las-mujeres",
-          "aliases": [],
-          "cover": "assets/comprender.jpg",
-          "topics": [
-            {
-              "title": "Psicología de la atracción",
-              "slug": "individualidad-y-perspectiva-femenina",
-              "aliases": [
-                "individualidad-y-perspectiva-femenina",
-                "necesidades-y-limites",
-                "psicologia-de-la-atraccion"
-              ],
-              "topics": [
-                "Fundamentos psicológicos de la atracción",
-                "Atracción física, emocional e intelectual",
-                "Preferencias individuales",
-                "Personalidad y autenticidad",
-                "Elección de pareja",
-                "Compatibilidad",
-                "Mitos y estereotipos"
-              ],
-              "cover": "assets/psicologia.jpg",
-              "desc": "Descubre cómo surgen la atracción y las preferencias de pareja."
-            }
-          ],
-          "desc": "Comprende la atracción, el deseo y las señales de interés."
+          "slug": "comienza-tu-recorrido",
+          "title": "Comienza tu recorrido",
+          "topics": [],
+          "layout": "video-list"
+        },
+        {
+          "slug": "chat-y-comunicacion",
+          "title": "Chat y comunicación",
+          "topics": [],
+          "layout": "video-list"
+        },
+        {
+          "slug": "el-arte-de-seducir",
+          "title": "El arte de seducir",
+          "topics": [],
+          "layout": "video-list"
         }
-      ]
+      ],
+      "courseCategory": "Seducción"
     },
     {
       "id": "placer",
-      "title": "Domina el placer.",
+      "title": "Domina el placer",
       "desc": "Tacto, anatomía, placer y bienestar compartido.",
       "icon": "M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1-3a1.5 1.5 0 012.5-1L8 13",
       "cover": "assets/placer.webp",
@@ -123,11 +113,12 @@
           "cover": "assets/",
           "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
         }
-      ]
+      ],
+      "courseCategory": "Seducción"
     },
     {
       "id": "dominio",
-      "title": "Rendimiento sexual. (𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+      "title": "Rendimiento sexual",
       "desc": "Control, rendimiento y salud sexual masculina.",
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
       "cover": "",
@@ -192,7 +183,8 @@
           "cover": "assets/topics/habitos-sexuales-conscientes.svg",
           "desc": "Cultiva hábitos saludables y una sexualidad consciente."
         }
-      ]
+      ],
+      "courseCategory": "Seducción"
     }
   ]
 }

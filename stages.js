@@ -1,6 +1,6 @@
 // Motor de navegación. Edita academia.json, no este archivo.
 let STAGES = [], STUDY_PLAN = {}, TOPIC_ALIASES = {}, academy = null, TOPIC_INDEX = {};
-let courseCategory = '';
+let courseCategory = 'Seducción';
 const stageCategory = stage => nonempty(stage.courseCategory) ? stage.courseCategory.trim() : 'Seducción';
 const stageId = id => id;
 const validId = x => typeof x === 'string' && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x);
@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=441',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=449',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -142,9 +142,9 @@ function progressHtml() {
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml() {
  const labels = [...new Set(['Seducción', 'Tecnología', ...STAGES.map(stageCategory)])];
- const filters = [['','Todos'], ...labels.map(label => [label,label])];
+ const filters = labels.map(label => [label,label]);
  const buttons = filters.map(([id,label]) => `<button type="button" data-course-category="${esc(id)}" aria-pressed="${id===courseCategory}">${esc(label)}</button>`).join('');
- const stages = courseCategory ? STAGES.filter(stage => stageCategory(stage) === courseCategory) : STAGES;
+ const stages = STAGES.filter(stage => stageCategory(stage) === courseCategory);
  const content = stages.length
   ? `<div class="path-gallery path-root">${stages.map(stageCard).join('')}</div>`
   : '<p class="empty">Todavía no hay cursos en esta categoría.</p>';
