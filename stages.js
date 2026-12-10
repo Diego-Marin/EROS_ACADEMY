@@ -102,10 +102,11 @@ function optionalCover(path, cls='stage-art') {
 }
 function stageArt(s) {return optionalCover(s.cover);}
 function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false}) {
- const pending=title.match(/\s*\(\s*en construcci[oó]n\s*\)\s*$/i);
- const name=pending?title.slice(0,pending.index).trimEnd():title;
+ const suffix=title.match(/\s*\(([^()]*)\)\s*$/);
+ const pending=suffix&&/^en construcci[oó]n$/i.test(suffix[1].normalize('NFKC').trim());
+ const name=pending?title.slice(0,suffix.index).trimEnd():title;
  const tag=number==null?label:`${label} ${number}`;
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${pending?'<span class="card-status">En construcción</span>':''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${pending?'<span class="card-status">Próximamente</span>':''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
 }
 function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
@@ -128,5 +129,4 @@ function progressHtml() {
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
 function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
-function mobileNav(active){const entries=[['Cursos','M3 5h7v14H3z M14 5h7v14h-7z','Cursos']];return entries.map(([id,ic,label])=>{const on=active===id||(id==='Cursos'&&(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)||!!topicRoute(active)));return `<button data-page="${id}" class="${on?'active':''}" ${on?'aria-current="page"':''}>${svgIcon(ic,20)}<span>${label}</span></button>`}).join('')}
 loadAcademy();

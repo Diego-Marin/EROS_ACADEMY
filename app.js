@@ -8,7 +8,7 @@ function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')
 function render() {
     if(academyState!=="ready") { $('#content').innerHTML=academyState==='error'?`<div class="empty" role="alert">${esc(academyError)} <button class="secondary" onclick="location.reload()">Reintentar</button></div>`:'<p role="status">Cargando academia…</p>'; return; }
     Media.release($('#content'));
-    const route = getRoute(); const active = route ? 's'+(courses.find(c=>c.id===route.c)?courseStageId(courses.find(c=>c.id===route.c)):'') : page; document.body.dataset.area = /^s[a-z]/.test(active) && stageOf(active.slice(1)) ? active.slice(1) : (topicRoute(active)?.id || ''); $('#navigation').innerHTML = navHtml(active); $('#mobileNavigation').innerHTML = mobileNav(active);
+    const route = getRoute(); const active = route ? 's'+(courses.find(c=>c.id===route.c)?courseStageId(courses.find(c=>c.id===route.c)):'') : page; document.body.dataset.area = /^s[a-z]/.test(active) && stageOf(active.slice(1)) ? active.slice(1) : (topicRoute(active)?.id || ''); $('#navigation').innerHTML = navHtml(active);
 
     let cv = typeof courseView === 'function' ? courseView() : '';
     if (cv) { $('#content').innerHTML = cv; if (typeof afterCourse === 'function') afterCourse() }
