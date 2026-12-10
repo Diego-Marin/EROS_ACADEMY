@@ -28,61 +28,100 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
- // Drive: viewport interno estable, dentro de una superficie recortada.
+ // Drive mantiene el mismo iframe y un tamaño interno estable en ambas vistas.
  function driveVideo(box,src,opts,entry){
-  const wrap=make('div',{className:'eros-drive-frame'});
+  const wrap=make('div',{className:'eros-drive-frame eros-drive-caption-band'});
   const surface=make('div',{className:'eros-drive-surface'});
   const f=frame(src.url,opts.title||'Video de Drive');
+  const width=960,height=612; // 1280×816, proporción de los videos con franja.
+  surface.style.width=`${width}px`;
+  surface.style.height=`${height}px`;
   surface.append(f);wrap.append(surface);box.append(wrap);
   const measure=()=>{
    if(entry.dead)return;
-   if(wrap.classList.contains('eros-drive-cinema')){surface.style.cssText='';return}
-   const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
-   const scale=Math.min(1,w/888,h/483);
-   Object.assign(surface.style,{width:`${w/scale}px`,height:`${h/scale}px`,transform:`scale(${scale})`});
+   const w=wrap.clientWidth,h=wrap.clientHeight;
+   if(!w||!h)return;
+   const cinema=wrap.classList.contains('eros-drive-cinema');
+   const rotated=cinema&&w<h&&matchMedia('(pointer:coarse), (any-pointer:coarse), (max-width:700px)').matches;
+   const scale=rotated?Math.min(h/width,w/height):Math.min(w/width,h/height);
+   if(cinema){
+    const rotate=rotated?' rotate(90deg)':'';
+    surface.style.transform=`translate(-50%,-50%)${rotate} scale(${scale})`;
+   }else surface.style.transform=`scale(${scale})`;
   };
   if('ResizeObserver' in window){entry.driveObserver=new ResizeObserver(measure);entry.driveObserver.observe(wrap)}
-  window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
-  entry.driveCleanup=()=>{window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
-  requestAnimationFrame(measure);
-  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
-  const fitSubtitles=make('button',{type:'button',className:'eros-expand',textContent:'Ajustar a franja de subtítulos'});
-  fitSubtitles.setAttribute('aria-pressed','false');
-  fitSubtitles.onclick=()=>{
-   const enabled=wrap.classList.toggle('eros-drive-caption-band');
-   fitSubtitles.setAttribute('aria-pressed',String(enabled));
-   requestAnimationFrame(measure);
+  window.addEventListener('resize',measure);
+  window.visualViewport?.addEventListener('resize',measure);
+  entry.driveCleanup=()=>{
+   window.removeEventListener('resize',measure);
+   window.visualViewport?.removeEventListener('resize',measure);
   };
-  const bar=make('div',{className:'pbar'});bar.append(fitSubtitles,cinema);box.append(bar);
+  requestAnimationFrame(measure);
+
+  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
+  const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
   cinema.onclick=()=>{
    if(entry.close||entry.dead)return;
-   // El iframe permanece conectado para que Drive conserve la reproducción.
    const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar modo cine'});
+   const space=make('div',{className:'eros-cinema-placeholder'});
+   space.style.height=`${wrap.getBoundingClientRect().height}px`;
    const overflow=document.body.style.overflow;
-   const keydown=e=>{if(e.key==='Escape'){e.preventDefault();entry.close?.()}};
+   const orientation=screen.orientation;
+   let closed=false,locked=false,fullscreen=false;
+   const keydown=e=>{if(e.key==='Escape'){e.preventDefault();restore()}};
+   const fullscreenChange=()=>{
+    if(document.fullscreenElement===wrap)fullscreen=true;
+    else if(fullscreen)restore();
+   };
    const restore=()=>{
+    if(closed)return;
+    closed=true;
     entry.close=null;
-    if (wrap.matches('.eros-drive-cinema') && typeof wrap.hidePopover==='function') wrap.hidePopover();
-    wrap.removeAttribute('popover');
+    document.removeEventListener('keydown',keydown);
+    document.removeEventListener('fullscreenchange',fullscreenChange);
+    if(locked)orientation?.unlock?.();
+    if(document.fullscreenElement===wrap)document.exitFullscreen().catch(()=>{});
+    if(wrap.hasAttribute('popover')){wrap.hidePopover();wrap.removeAttribute('popover')}
     wrap.classList.remove('eros-drive-cinema');
     close.remove();
-    document.removeEventListener('keydown',keydown);
+    space.remove();
     document.body.style.overflow=overflow;
-    if(!entry.dead) cinema.focus({preventScroll:true});
+    if(!entry.dead)cinema.focus({preventScroll:true});
     requestAnimationFrame(measure);
    };
+   const fallback=()=>{
+    if(closed||!wrap.showPopover)return;
+    wrap.setAttribute('popover','manual');
+    try{wrap.showPopover();close.focus({preventScroll:true})}catch(_){wrap.removeAttribute('popover')}
+   };
+
    close.onclick=restore;
    entry.close=restore;
+   wrap.before(space);
    wrap.classList.add('eros-drive-cinema');
    wrap.append(close);
-   if(typeof wrap.showPopover==='function'){
-    wrap.setAttribute('popover','manual');
-    try{wrap.showPopover()}catch(_){wrap.removeAttribute('popover')}
-   }
    document.body.style.overflow='hidden';
    document.addEventListener('keydown',keydown);
+   document.addEventListener('fullscreenchange',fullscreenChange);
    close.focus({preventScroll:true});
    requestAnimationFrame(measure);
+
+   if(!wrap.requestFullscreen){fallback();return}
+   wrap.requestFullscreen().then(async ()=>{
+    if(closed){
+     if(!entry.close&&document.fullscreenElement===wrap)await document.exitFullscreen();
+     return;
+    }
+    fullscreen=true;
+    if(matchMedia('(pointer:coarse), (any-pointer:coarse)').matches&&orientation?.lock){
+     try{
+      await orientation.lock('landscape');
+      if(closed)orientation.unlock?.();
+      else locked=true;
+     }catch(_){}
+    }
+    measure();
+   }).catch(fallback);
   };
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.

@@ -91,11 +91,7 @@ dialog.eros-cinema .eros-overlay-close{z-index:5;top:calc(8px + env(safe-area-in
 }
 .eros-drive-cinema::backdrop{background:#000}
 .eros-drive-cinema>.eros-drive-surface{
- position:relative;inset:auto;width:min(100%,calc(100dvh * 16 / 9));
- height:auto;aspect-ratio:16/9;
-}
-.eros-drive-cinema.eros-drive-caption-band>.eros-drive-surface{
- width:min(100%,calc(100dvh * 80 / 51));aspect-ratio:80/51;
+ position:absolute;inset:50% auto auto 50%;transform-origin:center;
 }
 .eros-drive-cinema>.eros-overlay-close{
  position:absolute;z-index:2;top:calc(8px + env(safe-area-inset-top,0px));
