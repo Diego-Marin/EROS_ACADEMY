@@ -125,7 +125,7 @@ function saveLesson(id,patch,msg){
   else console.warn('Avance:',e);
  });
 }
-function syncRoute(){const p=location.hash.slice(1);if(p==='Inicio'||p==='Camino'||!p){history.replaceState(null,'',location.pathname+location.search+'#Cursos');page='Cursos';}else if(!getRoute()) page=isPage(p)||p==='Biblioteca'?p:'Cursos'; render();scrollTo(0,0);document.querySelector('main').scrollTop=0}
+function syncRoute(){const p=location.hash.slice(1);if(p==='Inicio'||p==='Camino'||!p){history.replaceState(null,'',location.pathname+location.search+'#Cursos');page='Cursos';}else if(!getRoute()) page=isPage(p)||p==='Biblioteca'||p==='Articulos'||p==='Videos'?p:'Cursos'; render();scrollTo(0,0);document.querySelector('main').scrollTop=0}
 addEventListener('hashchange',syncRoute);
 $('#logout').addEventListener('click',()=>{courses=[];modules=[];lessons=[];detail={};lprog={};leaveCourse()});
 document.addEventListener('click',e=>{

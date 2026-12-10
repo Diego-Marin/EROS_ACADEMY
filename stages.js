@@ -1,5 +1,7 @@
 // Motor de navegación. Edita academia.json, no este archivo.
 let STAGES = [], STUDY_PLAN = {}, TOPIC_ALIASES = {}, academy = null, TOPIC_INDEX = {};
+let courseCategory = '';
+const stageCategory = stage => nonempty(stage.courseCategory) ? stage.courseCategory.trim() : 'Seducción';
 const stageId = id => id;
 const validId = x => typeof x === 'string' && /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(x);
 const validSlug = x => typeof x === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x);
@@ -77,10 +79,20 @@ function progressMarkup(st,cls=''){
 }
 const recentRows = () => Object.values(lprog).filter(r => lessons.some(l => l.id === r.lesson_id)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
 
+function sectionNav(active) {
+ const sections = [
+  ['Cursos','Cursos','M3 5h7v14H3z M14 5h7v14h-7z'],
+  ['Articulos','Artículos','M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5'],
+  ['Videos','Videos','M3 5h18v14H3z M10 9l5 3-5 3z']
+ ];
+ const current = active === 'Articulos' || active === 'Videos' ? active : 'Cursos';
+ return sections.map(([id,label,icon]) => `<button type="button" data-page="${id}"${current===id?' class="active" aria-current="page"':''}>${svgIcon(icon,20)}<span>${label}</span></button>`).join('');
+}
+
 function navHtml(active) {
  const topic=topicRoute(active); if(topic) active="s"+topic.id; else if(/^s[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(active)) active="s"+stageId(active.slice(1));
  const b = (p, ic, t, x = '') => `<button data-page="${p}" data-palette="${esc(p.slice(1))}" class="${p === active ? 'active' : ''}">${ic}<span>${t}</span>${x}</button>`;
- return '<p class="navlabel">Cursos</p>'
+ return `<div class="section-navigation">${sectionNav(active)}</div><p class="navlabel">Cursos</p>`
   + STAGES.map(s => { const st = stageStats(s.id); return b('s' + s.id, svgIcon(s.icon), `<em>${s.number}</em>${esc(s.title)}`, `<small class="nav-percent${st.t&&st.d===st.t?' is-complete':''}">${percent(st)}%</small>`) }).join('')
   ;
 }
@@ -128,5 +140,14 @@ function progressHtml() {
   + (rows.length ? `<section class="section">${rows.map(({ s, st }) => `<button class="item prow" data-palette="${esc(s.id)}" data-page="s${s.id}">${svgIcon(s.icon)}<div class="info"><strong>${esc(s.title)}</strong>${progressMarkup(st)}</div><span class="detail">${st.d}/${st.t}</span></button>`).join('')}</section>` : '');
 }
 function pageView(p) { const r=topicRoute(p); if(r)return topicHtml(r); return p === 'Progreso' ? progressHtml() : p === 'Cursos' ? pathHtml() : stageHtml(p.slice(1)) }
-function pathHtml(){return `<div class="path-gallery path-root">${STAGES.map(stageCard).join('')}</div>`}
+function pathHtml() {
+ const labels = [...new Set(['Seducción', 'Tecnología', ...STAGES.map(stageCategory)])];
+ const filters = [['','Todos'], ...labels.map(label => [label,label])];
+ const buttons = filters.map(([id,label]) => `<button type="button" data-course-category="${esc(id)}" aria-pressed="${id===courseCategory}">${esc(label)}</button>`).join('');
+ const stages = courseCategory ? STAGES.filter(stage => stageCategory(stage) === courseCategory) : STAGES;
+ const content = stages.length
+  ? `<div class="path-gallery path-root">${stages.map(stageCard).join('')}</div>`
+  : '<p class="empty">Todavía no hay cursos en esta categoría.</p>';
+ return `<div class="course-filters" role="group" aria-label="Categorías de cursos">${buttons}</div>${content}`;
+}
 loadAcademy();

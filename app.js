@@ -8,16 +8,18 @@ function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')
 function render() {
     if(academyState!=="ready") { $('#content').innerHTML=academyState==='error'?`<div class="empty" role="alert">${esc(academyError)} <button class="secondary" onclick="location.reload()">Reintentar</button></div>`:'<p role="status">Cargando academia…</p>'; return; }
     Media.release($('#content'));
-    const route = getRoute(); const active = route ? 's'+(courses.find(c=>c.id===route.c)?courseStageId(courses.find(c=>c.id===route.c)):'') : page; document.body.dataset.area = /^s[a-z]/.test(active) && stageOf(active.slice(1)) ? active.slice(1) : (topicRoute(active)?.id || ''); $('#navigation').innerHTML = navHtml(active);
+    const route = getRoute(); const active = route ? 's'+(courses.find(c=>c.id===route.c)?courseStageId(courses.find(c=>c.id===route.c)):'') : page; document.body.dataset.area = /^s[a-z]/.test(active) && stageOf(active.slice(1)) ? active.slice(1) : (topicRoute(active)?.id || ''); $('#navigation').innerHTML = navHtml(active); $('#mobileNavigation').innerHTML = sectionNav(active);
 
     let cv = typeof courseView === 'function' ? courseView() : '';
     if (cv) { $('#content').innerHTML = cv; if (typeof afterCourse === 'function') afterCourse() }
     else {
-        let a = files;
+        const resourceKind = { Articulos: 'Lectura', Videos: 'Video' }[page];
+        const title = page === 'Articulos' ? 'Artículos' : page;
+        const a = resourceKind ? files.filter(file => file.kind === resourceKind) : files;
         let list = a.map(f => `<div class="item"><div class="info"><strong>${esc(f.title)}</strong><div class="detail">${esc(f.kind)} · ${progress[f.id]?.done ? 'Completado' : 'Disponible'}</div></div><button class="secondary" data-open="${esc(f.id)}">Abrir →</button></div>`).join('');
         let h;
         if (isPage(page)) h = pageView(page);
-        else h = `<h1>${esc(page)}</h1><section class="section"><h2>Recursos</h2>${list || '<div class="empty">Todavía no hay recursos disponibles en esta sección.</div>'}</section>`;
+        else h = `<h1>${esc(title)}</h1><section class="section">${list || '<div class="empty">Todavía no hay recursos disponibles en esta sección.</div>'}</section>`;
         $('#content').innerHTML = h;
     }
     if (!configured) setAccount('Vista previa', 'Sin conexión');
@@ -32,6 +34,6 @@ async function openFile(id) { let f = files.find(x => x.id === id); if (!f) retu
 $('#close').onclick = () => $('#viewer').close();
 $('#viewer').addEventListener('close', () => { Media.release($('#media')); $('#media').replaceChildren(); current = null; });
 $('#complete').onclick = async () => { if (!current) return; try { await update(current.id, { done: true }); $('#viewerStatus').textContent = 'Avance guardado.' } catch (e) { $('#viewerStatus').textContent = e.message } }; $('#saveNote').onclick = async () => { if (!current) return; try { await update(current.id, { note: $('#note').value }); $('#viewerStatus').textContent = 'Nota guardada.' } catch (e) { $('#viewerStatus').textContent = e.message } };
-document.addEventListener('click', e => { let b = e.target.closest('button'); if (!b) return; if (b.dataset.page) go(b.dataset.page); if (b.dataset.cat) go('Biblioteca'); if (b.dataset.open) openFile(b.dataset.open) }); if (configured) { db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); addEventListener('DOMContentLoaded', () => db.auth.getSession().then(({ data, error }) => { if (error) throw error; return enter(data.session) }).catch(e => { $('#loginError').textContent = e.message; if (!$('#login').open) $('#login').showModal() })) }
+document.addEventListener('click', e => { let b = e.target.closest('button'); if (!b) return; if (b.dataset.page) go(b.dataset.page); if (b.hasAttribute('data-course-category')) { courseCategory = b.dataset.courseCategory; render(); $('#content .course-filters [aria-pressed="true"]')?.focus({preventScroll:true}); } if (b.dataset.cat) go('Biblioteca'); if (b.dataset.open) openFile(b.dataset.open) }); if (configured) { db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); addEventListener('DOMContentLoaded', () => db.auth.getSession().then(({ data, error }) => { if (error) throw error; return enter(data.session) }).catch(e => { $('#loginError').textContent = e.message; if (!$('#login').open) $('#login').showModal() })) }
 $('#account').onclick = e => { e.stopPropagation(); $('#umenu').hidden = !$('#umenu').hidden };
 document.addEventListener('click', () => { $('#umenu').hidden = true });
