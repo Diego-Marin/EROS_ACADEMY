@@ -66,21 +66,13 @@ const Media = (() => {
    const space=make('div',{className:'eros-cinema-placeholder'});
    space.style.height=`${wrap.getBoundingClientRect().height}px`;
    const overflow=document.body.style.overflow;
-   const orientation=screen.orientation;
-   let closed=false,locked=false,fullscreen=false;
+   let closed=false;
    const keydown=e=>{if(e.key==='Escape'){e.preventDefault();restore()}};
-   const fullscreenChange=()=>{
-    if(document.fullscreenElement===wrap)fullscreen=true;
-    else if(fullscreen)restore();
-   };
    const restore=()=>{
     if(closed)return;
     closed=true;
     entry.close=null;
     document.removeEventListener('keydown',keydown);
-    document.removeEventListener('fullscreenchange',fullscreenChange);
-    if(locked)orientation?.unlock?.();
-    if(document.fullscreenElement===wrap)document.exitFullscreen().catch(()=>{});
     if(wrap.hasAttribute('popover')){wrap.hidePopover();wrap.removeAttribute('popover')}
     wrap.classList.remove('eros-drive-cinema');
     close.remove();
@@ -89,12 +81,6 @@ const Media = (() => {
     if(!entry.dead)cinema.focus({preventScroll:true});
     requestAnimationFrame(measure);
    };
-   const fallback=()=>{
-    if(closed||!wrap.showPopover)return;
-    wrap.setAttribute('popover','manual');
-    try{wrap.showPopover();close.focus({preventScroll:true})}catch(_){wrap.removeAttribute('popover')}
-   };
-
    close.onclick=restore;
    entry.close=restore;
    wrap.before(space);
@@ -102,26 +88,13 @@ const Media = (() => {
    wrap.append(close);
    document.body.style.overflow='hidden';
    document.addEventListener('keydown',keydown);
-   document.addEventListener('fullscreenchange',fullscreenChange);
+   // La vista ocupa la pantalla de la app sin disparar el aviso del navegador.
+   if(typeof wrap.showPopover==='function'){
+    wrap.setAttribute('popover','manual');
+    try{wrap.showPopover()}catch(_){wrap.removeAttribute('popover')}
+   }
    close.focus({preventScroll:true});
-   requestAnimationFrame(measure);
-
-   if(!wrap.requestFullscreen){fallback();return}
-   wrap.requestFullscreen().then(async ()=>{
-    if(closed){
-     if(!entry.close&&document.fullscreenElement===wrap)await document.exitFullscreen();
-     return;
-    }
-    fullscreen=true;
-    if(matchMedia('(pointer:coarse), (any-pointer:coarse)').matches&&orientation?.lock){
-     try{
-      await orientation.lock('landscape');
-      if(closed)orientation.unlock?.();
-      else locked=true;
-     }catch(_){}
-    }
-    measure();
-   }).catch(fallback);
+   measure();
   };
  }
  // Normaliza SRT/VTT; los bloques extensos se dividen en ventanas consecutivas.
@@ -309,11 +282,11 @@ const Media = (() => {
      if(entry.close||entry.dead)return;
      const placeholder=make('div',{className:'eros-cinema-placeholder'});
      placeholder.style.height=`${el.getBoundingClientRect().height}px`;
-     const touch=matchMedia('(pointer:coarse)').matches;
-    const hadControls=el.controls;
-    const time=el.currentTime;
-    const toggle=()=>{if(el.paused)el.play().catch(()=>{});else el.pause()};
-    if(touch){el.controls=false;el.addEventListener('click',toggle)}
+     const hadControls=el.controls;
+     const time=el.currentTime;
+     const toggle=()=>{if(el.paused)el.play().catch(()=>{});else el.pause()};
+     el.controls=false;
+     el.addEventListener('click',toggle);
      el.before(placeholder);
      const restore=()=>{
       const playing=!el.paused;const position=el.currentTime;
