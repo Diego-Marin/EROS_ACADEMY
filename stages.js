@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=449',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=450',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -113,19 +113,20 @@ function optionalCover(path, cls='stage-art') {
  return `<img class="${esc(cls)}" src="${esc(src)}" alt="" onerror="this.remove()">`;
 }
 function stageArt(s) {return optionalCover(s.cover);}
-function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false}) {
+function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false,aviso}) {
+ const status=aviso==='actualizado'?'Actualizado':aviso==='en-construccion'?'En construcción':'';
  const suffix=title.match(/\s*\(([^()]*)\)\s*$/);
  const pending=suffix&&/^en construcci[oó]n$/i.test(suffix[1].normalize('NFKC').trim());
  const name=pending?title.slice(0,suffix.index).trimEnd():title;
  const tag=number==null?label:`${label} ${number}`;
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${pending?'<span class="card-status">Próximamente</span>':''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${status||pending?`<span class="card-status">${esc(status||'Próximamente')}</span>`:''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
+function stageCard(s) {return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
 function matchesTopic(c,t){return c.slug===t.slug || (t.aliases||[]).includes(c.slug)}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
-function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,label:t.parent?"Lección":"Tema",number:i+1,action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
+function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,aviso:t.aviso,label:t.parent?"Lección":"Tema",number:i+1,action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
 function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
  return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:plan.filter(t=>!hiddenTopic(t)).length+i+1,action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;

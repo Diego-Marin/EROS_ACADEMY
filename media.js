@@ -112,7 +112,7 @@ const Media = (() => {
    for(const w of words){ if(row && (row+' '+w).length>34){rows.push(row);row=''} row+=(row?' ':'')+w } if(row) rows.push(row);
    const chunks=[]; for(let j=0;j<rows.length;j+=2) chunks.push(rows.slice(j,j+2).join('\n'));
    const weights=chunks.map(x=>x.length), total=weights.reduce((a,b)=>a+b,0); let elapsed=0;
-   for(let j=0;j<chunks.length;j++){ const from=start+(end-start)*elapsed/total; elapsed+=weights[j]; const to=start+(end-start)*elapsed/total; if(Math.round(to)>Math.round(from)) cues.push(`${stamp(from)} --> ${stamp(to)} line:-3 size:90% align:center\n${chunks[j]}`) }
+   for(let j=0;j<chunks.length;j++){ const from=start+(end-start)*elapsed/total; elapsed+=weights[j]; const to=start+(end-start)*elapsed/total; if(Math.round(to)>Math.round(from)) cues.push(`${stamp(from)} --> ${stamp(to)} line:-4 size:90% align:center\n${chunks[j]}`) }
   }
   return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
@@ -184,7 +184,8 @@ const Media = (() => {
     if (entry.dead) return;
     const source = /\.ass(?:[?#]|$)/i.test(t.location) ? assToSrt(text) : text;
     const vtt = /^(?:\uFEFF)?WEBVTT(?:[ \t\r\n]|$)/.test(text)
-     ? text.replace(/^\uFEFF/, '')
+     ? text.replace(/^\uFEFF/, '').replace(/^(\d{2}:\d{2}(?::\d{2})?\.\d{3}[ \t]+-->[ \t]+\d{2}:\d{2}(?::\d{2})?\.\d{3})([^\r\n]*)/gm,
+       (line, time, settings) => /(?:^|\s)line:/.test(settings) ? line : `${time}${settings.trimEnd()} line:96%,end`)
      : srtToVtt(source);
     if (!vtt.includes(' --> ')) throw new Error('El archivo no contiene subtítulos válidos.');
     const blob = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));

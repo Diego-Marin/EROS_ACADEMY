@@ -1,7 +1,7 @@
 /* Reproductor EROS v4.10 */
 .eros-load{width:100%;aspect-ratio:16/9;background:#161316;color:#eee;border:1px solid #38282f;border-radius:12px;font-weight:600}
 .player video::cue{font-size:clamp(12px,2.2vw,19px);line-height:1.2;background:rgba(0,0,0,.65);color:white}
-/* Subtítulos: posición reservada mediante line:-3 en WebVTT. */
+/* Subtítulos: posición reservada mediante line:-4 en WebVTT. */
 .player video::cue{font-size:clamp(12px,2.2vw,19px);line-height:1.25;background:rgba(0,0,0,.72);color:#fff}
 
 /* v4.17: ampliación dentro de la página, sin aviso de fullscreen nativo */
