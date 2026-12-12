@@ -6,25 +6,31 @@
     {
       "id": "atraccion",
       "title": "Atracción y seducción",
-      "desc": "Psicología, confianza, atracción y conexión interpersonal.",
+      "desc": "Descubre tu estilo, reconoce el interés mutuo y aprende a expresar lo que deseas.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
       "topics": [
         {
-          "slug": "comienza-tu-recorrido",
-          "title": "Comienza tu recorrido",
+          "slug": "despierta-tu-atractivo",
+          "title": "Despierta tu atractivo",
           "topics": [],
           "layout": "video-list"
         },
         {
-          "slug": "chat-y-comunicacion",
-          "title": "Chat y comunicación",
-          "topics": [],
-          "layout": "video-list"
-        },
-        {
-          "slug": "el-arte-de-seducir",
+          "slug": "arte-de-seducir",
           "title": "El arte de seducir",
+          "topics": [],
+          "layout": "video-list"
+        },
+        {
+          "slug": "conquista-con-palabras",
+          "title": "Conquista con palabras",
+          "topics": [],
+          "layout": "video-list"
+        },
+        {
+          "slug": "despierta-el-deseo",
+          "title": "Despierta el deseo",
           "topics": [],
           "layout": "video-list"
         }
