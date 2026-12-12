@@ -4,7 +4,7 @@
   "short_name": "Eros",
   "lang": "es",
   "description": "Academia personal de aprendizaje.",
-  "start_url": "./?v=429#Cursos",
+  "start_url": "./#Cursos",
   "scope": "./",
   "display": "fullscreen",
   "display_override": [

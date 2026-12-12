@@ -1,19 +1,12 @@
-// Reproductores y fuentes de almacenamiento. Para agregar una fuente: SOURCES. Un formato: PLAYERS.
+// Reproductores y fuentes de almacenamiento (Drive, local, https, supabase). Fuente nueva: SOURCES. Formato nuevo: PLAYERS.
 const Media = (() => {
  const active = new Set();
  const https = s => { const u = new URL(s); if (u.protocol !== 'https:') throw new Error('Solo se admiten enlaces HTTPS.'); return u.href };
  const driveId = s => { const id = String(s).match(/(?:\/d\/|[?&]id=)([\w-]+)/)?.[1] || String(s); if (!/^[\w-]+$/.test(id)) throw new Error('ID de Drive inválido'); return id };
 
- // ref = {provider, location, assetId | resourceId, track?}
+ // ref = {provider, location}
  const SOURCES = {
   async supabase(ref) { const { data, error } = await db.storage.from('eros-private').createSignedUrl(ref.location, 4 * 3600); if (error) throw error; return { url: https(data.signedUrl) } },
-  async r2(ref) {
-   if (/^https:\/\//i.test(ref.location)) return { url: https(ref.location) };
-   const { data, error } = await db.functions.invoke('media-url', { body: { assetId: ref.assetId, resourceId: ref.resourceId, track: ref.track, preview: ref.preview } });
-   if (error || !data?.url) throw new Error('No se pudo abrir el archivo de Cloudflare R2.');
-   if (ref.preview && data.preview !== true) throw new Error('La función media-url aún no entrega miniaturas.');
-   return { url: https(data.url) };
-  },
   async local(ref) {
    const path=String(ref.location).replace(/^\/(?=assets\/)/,'');
    const decoded=decodeURIComponent(path);
@@ -23,7 +16,7 @@ const Media = (() => {
   async https(ref) { return { url: https(ref.location) } },
   async drive(ref) { const id = driveId(ref.location); return { url: `https://drive.google.com/file/d/${id}/preview`, page: `https://drive.google.com/file/d/${id}/view`, embed: true } }
  };
- function resolve(ref) { const s = SOURCES[ref.provider]; if (!s) return Promise.reject(new Error('Fuente no soportada: ' + ref.provider)); return s(ref) }
+ function resolve(ref) { const s = SOURCES[ref.provider]; if (!s) return Promise.reject(new Error(ref.provider === 'r2' ? 'Este archivo sigue en Cloudflare R2, que ya no se usa: súbelo a Drive y actualiza el curso.' : 'Fuente no soportada: ' + ref.provider)); return s(ref) }
 
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
@@ -116,48 +109,8 @@ const Media = (() => {
   }
   return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
- // Convierte los diálogos ASS a SRT para reutilizar la presentación WebVTT.
- function assToSrt(text) {
-  let inEvents = false, fields = [];
-  const events = [];
-  const time = value => {
-   const match = value.trim().match(/^(\d+):([0-5]\d):([0-5]\d)\.(\d{2})$/);
-   if (!match) return NaN;
-   const [, h, m, s, cs] = match;
-   return ((+h * 3600 + +m * 60 + +s) * 1000) + +cs * 10;
-  };
-  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-   const header = line.trim().match(/^\[([^\]]+)\]$/);
-   if (header) { inEvents = /^events$/i.test(header[1]); fields = []; continue }
-   if (!inEvents) continue;
-   const event = line.match(/^\s*(Format|Dialogue):\s*(.*)$/i);
-   if (!event) continue;
-   if (event[1].toLowerCase() === 'format') {
-    fields = event[2].toLowerCase().split(',').map(field => field.trim());
-    continue;
-   }
-   const startIndex = fields.indexOf('start'), endIndex = fields.indexOf('end');
-   if (startIndex < 0 || endIndex < 0 || fields.at(-1) !== 'text') continue;
-   const values = event[2].split(',');
-   if (values.length < fields.length) continue;
-   const start = time(values[startIndex]), end = time(values[endIndex]);
-   if (!(end > start)) continue;
-   const caption = values.slice(fields.length - 1).join(',')
-    .replace(/\{[^}]*\}/g, '').replace(/\\[Nnh]/g, ' ').trim();
-   if (caption) events.push({ start, end, caption });
-  }
-  if (!events.length) throw new Error('El subtítulo ASS no contiene diálogos válidos.');
-  return events.sort((a, b) => a.start - b.start).map(({ start, end, caption }) =>
-   stamp(start) + ' --> ' + stamp(end) + '\n' + caption
-  ).join('\n\n');
- }
- async function getTrack(asset, track, index, signal) {
-  const { url } = await resolve({
-   provider: track.provider || asset.provider,
-   location: track.location,
-   assetId: asset.id,
-   track: index
-  });
+ async function getTrack(asset, track, signal) {
+  const { url } = await resolve({ provider: track.provider || asset.provider, location: track.location });
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.text();
@@ -180,13 +133,12 @@ const Media = (() => {
 
   await Promise.all(tracks.map(async (t, i) => {
    try {
-    const text = await getTrack(asset, t, i, entry.trackRequest.signal);
+    const text = await getTrack(asset, t, entry.trackRequest.signal);
     if (entry.dead) return;
-    const source = /\.ass(?:[?#]|$)/i.test(t.location) ? assToSrt(text) : text;
     const vtt = /^(?:\uFEFF)?WEBVTT(?:[ \t\r\n]|$)/.test(text)
      ? text.replace(/^\uFEFF/, '').replace(/^(\d{2}:\d{2}(?::\d{2})?\.\d{3}[ \t]+-->[ \t]+\d{2}:\d{2}(?::\d{2})?\.\d{3})([^\r\n]*)/gm,
        (line, time, settings) => /(?:^|\s)line:/.test(settings) ? line : `${time}${settings.trimEnd()} line:96%,end`)
-     : srtToVtt(source);
+     : srtToVtt(text);
     if (!vtt.includes(' --> ')) throw new Error('El archivo no contiene subtítulos válidos.');
     const blob = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
     entry.blobs.push(blob);
@@ -241,7 +193,7 @@ const Media = (() => {
   return ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: 'metadata' });
    if (opts.title) el.setAttribute('aria-label', opts.title);
-   if (tag === 'video') { el.playsInline = true; if (entry.posterUrl && asset.provider !== 'r2') el.poster = entry.posterUrl }
+   if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
    let retryAt = 0, retries = 0;
    el.addEventListener('loadedmetadata', () => {
     if (retryAt > 0 && retryAt < el.duration) el.currentTime = retryAt;
@@ -250,30 +202,23 @@ const Media = (() => {
    // Un enlace firmado puede vencer: se pide otro y se continúa donde iba.
    el.addEventListener('error', async () => {
     if (entry.dead) return;
-    if (retries++ >= 1) { entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
-    const shouldPlay = !el.paused || entry.autoplay;
+    if (retries++ >= 1) {
+     if (entry.fallbackDrive) { entry.fallbackDrive('no se pudo reproducir el MP4 desde Drive'); return }
+     entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
+    const shouldPlay = !el.paused;
     retryAt = el.currentTime;
-    try { const fresh=await resolve(ref); if(entry.dead)return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) } catch (e) { entry.note.textContent = e.message }
+    try { const fresh = entry.renew ? await entry.renew() : await resolve(ref); if (entry.dead) return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) }
+    catch (e) { if (entry.fallbackDrive) entry.fallbackDrive(e.message); else entry.note.textContent = e.message }
    });
    const speed = make('select', { ariaLabel: 'Velocidad' });
    [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
-   if (tag === 'video' && asset.provider === 'r2') {
-    const surface = make('div', { className: 'eros-video-surface' });
-    const preview = videoPreview(entry, opts);
-    preview.onclick = () => playVideo(entry);
-    surface.append(el, preview);
+   if (asset.directDrive) {
+    const surface = make('div', { className: 'eros-drive-direct-frame' });
+    surface.append(el);
     box.append(surface, bar);
-    const ready = () => {
-     if (el.readyState < 2) return;
-     clearTimeout(entry.delay);
-     preview.hidden = true;
-     if (entry.note.textContent.startsWith('Esperando el primer fotograma')) entry.note.textContent = '';
-    };
-    el.addEventListener('loadeddata', ready);
-    el.addEventListener('canplay', ready);
    } else box.append(el, bar);
    entry.el = el;
    if(tag==='video') {
@@ -299,13 +244,10 @@ const Media = (() => {
      try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
     };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
-    el.addEventListener('playing',()=>{entry.autoplay=false;entry.note.textContent=''});
+    el.addEventListener('playing',()=>{entry.note.textContent=''});
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
    }
-   if (tag === 'video') {
-    if (asset.provider === 'r2') el.addEventListener('play', () => addTracks(el, asset, entry), { once: true });
-    else addTracks(el, asset, entry);
-   }
+   if (tag === 'video') addTracks(el, asset, entry);
    el.src = url;
   };
  }
@@ -325,196 +267,114 @@ const Media = (() => {
   link: ({ box, url }) => box.append(link(url, 'Abrir recurso'))
  };
 
- function setPreviewImage(preview, url, onError) {
-  if (!url) return;
-  const img = make('img', { alt: '', src: url });
-  img.onerror = () => { img.remove(); onError?.(); };
-  preview.querySelector('img')?.remove();
-  preview.prepend(img);
- }
 
- function videoPreview(entry, opts) {
-  const preview = make('button', { type: 'button', className: 'eros-load eros-r2-preview' });
-  preview.setAttribute('aria-label', `Reproducir: ${opts.title || 'video'}`);
-  preview.append(make('span', { textContent: '▶ Reproducir video' }));
-  setPreviewImage(preview, entry.posterUrl, entry.onPreviewError);
-  entry.preview = preview;
-  return preview;
+ // Pide a la función drive-media el MP4 y los subtítulos de un video de Drive (enlaces firmados de 1 hora).
+ async function driveError(error) {
+  try {
+   const response = error?.context;
+   if (response && typeof response.clone === 'function') {
+    const body = await response.clone().json().catch(() => null);
+    return { code: body?.code, text: body?.error || body?.message || `HTTP ${response.status}` };
+   }
+  } catch (_) {}
+  return { text: error?.message || 'sin respuesta de drive-media' };
  }
-
- function playVideo(entry) {
-  entry.autoplay = true;
-  if (!entry.el) return;
-  entry.note.textContent = 'Cargando video…';
-  entry.el.preload = 'auto';
-  entry.el.play().catch(e => {
-   if (!entry.dead && e.name === 'NotAllowedError') entry.note.textContent = 'Pulsa Reproducir para iniciar el video.';
-  });
+ async function askDrive(assetId) {
+  const { data, error } = await db.functions.invoke('drive-media', { body: { assetId } });
+  if (error) {
+   const info = await driveError(error);
+   const failure = new Error(info.text);
+   failure.silent = info.code === 'sin-subtitulos'; // un video sin SRT simplemente usa el visor de Drive
+   throw failure;
+  }
+  if (!data?.url) throw new Error('respuesta incompleta de drive-media');
+  const tracks = (Array.isArray(data.tracks) ? data.tracks : []).map(t => ({ lang: t.lang, label: t.label, provider: 'https', location: https(t.location) }));
+  return { url: https(data.url), tracks };
  }
+ const driveStreamOn = () => window.EROS_CONFIG?.driveStream !== false;
 
  async function mount(host, asset, opts = {}) {
+  const original = asset;
   const entry = { host, blobs: [], note: make('p', { className: 'pnote' }), dead: false };
   entry.note.setAttribute('role', 'status');
   active.add(entry);
-  const ref = { provider: asset.provider, location: asset.location, assetId: asset.resource ? undefined : asset.id, resourceId: asset.resource ? asset.id : undefined };
-  const r2Video = asset.kind === 'video' && asset.provider === 'r2';
-  // Preparar la firma por adelantado evita perder el gesto del usuario en móvil.
-  // El MP4 se asigna recién al abrir el reproductor.
-  const warmVideo = () => {
-   if (entry.signing || entry.dead) return;
-   const started = performance.now();
-   entry.signing = resolve(ref).then(src => {
-    const signed = { ...src, signedAt: Date.now(), linkSeconds: ((performance.now() - started) / 1000).toFixed(1) };
-    if (!entry.dead) entry.signed = signed;
-    return signed;
-   }).catch(() => null).finally(() => { entry.signing = null });
-  };
-  const diagnostics = r2Video && make('details', { className: 'r2-diagnostics' });
-  const metrics = r2Video && make('p');
-  const thumbnailStatus = r2Video && make('p', { textContent: 'Miniatura: pendiente.' });
-  if (r2Video) {
-   diagnostics.append(make('summary', { textContent: 'Diagnóstico de R2' }), metrics, thumbnailStatus);
-   entry.onPreviewError = () => {
+  // Videos de lecciones: MP4 + SRT desde Drive para que los subtítulos funcionen. Si falla, visor incrustado de Drive.
+  const stream = driveStreamOn() && asset.kind === 'video' && asset.provider === 'drive' && asset.id && !asset.resource && !opts.keepDriveEmbed;
+  if (stream) {
+   entry.fallbackDrive = reason => {
     if (entry.dead) return;
-    entry.posterUrl = '';
-    thumbnailStatus.textContent = 'Miniatura: el navegador no pudo abrir el JPG. Verifica que exista junto al MP4 y que el nombre termine en .mp4.preview.jpg para un archivo MP4.';
+    release(host);
+    mount(host, original, { ...opts, keepDriveEmbed: true, driveNote: reason });
    };
   }
-  const open = async (autoplay = false, button) => {
-   if(entry.dead||entry.started)return;entry.started=true;entry.observer?.disconnect();
-   entry.autoplay = autoplay;
-   const startedAt = performance.now();
-   if (button) {
-    button.disabled = true;
-    if (autoplay) button.lastElementChild.textContent = 'Solicitando enlace…';
-    entry.delay = setTimeout(() => {
-     button.lastElementChild.textContent = 'Esperando el enlace del video…';
-    }, 8000);
-   } else host.textContent='Cargando…';
+  let ref = { provider: asset.provider, location: asset.location };
+  const open = async () => {
+   if (entry.dead || entry.started) return;
+   entry.started = true; entry.observer?.disconnect();
+   host.textContent = 'Cargando…';
    try {
-    let src = entry.signed;
-    if (!src || Date.now() - src.signedAt > 30 * 60 * 1000) {
-     src = (entry.signing ? await entry.signing : null) || await resolve(ref);
-    }
-    clearTimeout(entry.delay);
-    const linkSeconds = src.linkSeconds ?? ((performance.now() - startedAt) / 1000).toFixed(1);
+    let src;
+    if (stream) {
+     let drive;
+     try { drive = await askDrive(asset.id) }
+     catch (e) {
+      if (entry.dead) return;
+      if (!e.silent) console.warn('drive-media:', e.message);
+      entry.fallbackDrive(e.silent ? '' : e.message);
+      return;
+     }
+     if (entry.dead) return;
+     src = { url: drive.url };
+     entry.renew = async () => ({ url: (await askDrive(original.id)).url });
+     asset = { ...asset, provider: 'https', directDrive: true, tracks: drive.tracks };
+     ref = { provider: 'https', location: drive.url };
+    } else src = await resolve(ref);
     if (entry.dead) return;
     const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
     if (src.embed) {
-     if(asset.kind==='video') driveVideo(box,src,opts,entry);
+     if (asset.kind === 'video') driveVideo(box, src, opts, entry);
      else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
-     if (['image','animation'].includes(asset.kind)) { const expand=make('button',{type:'button',className:'eros-expand',textContent:'⛶ Ampliar imagen'}); expand.onclick=()=>{if(!entry.close)entry.close=overlay(frame(src.url,opts.title||'Imagen de Drive'),'Imagen ampliada',()=>{entry.close=null})};box.append(expand); }
+     if (['image', 'animation'].includes(asset.kind)) { const expand = make('button', { type: 'button', className: 'eros-expand', textContent: '⛶ Ampliar imagen' }); expand.onclick = () => { if (!entry.close) entry.close = overlay(frame(src.url, opts.title || 'Imagen de Drive'), 'Imagen ampliada', () => { entry.close = null }) }; box.append(expand) }
     } else {
      (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
     }
     if (!entry.dead) {
      host.replaceChildren(box, entry.note);
-     if (r2Video) {
-      const compare = link(src.url, 'Abrir el mismo MP4 directamente desde R2');
-      compare.onclick = () => {
-       if (!entry.el.hasAttribute('src')) return;
-       clearTimeout(entry.delay);
-       // Libera la conexión del reproductor para comparar con una sola descarga.
-       entry.el.pause();
-       entry.el.removeAttribute('src');
-       entry.el.load();
-       entry.note.textContent = '';
-       const reopen = make('button', { type: 'button', className: 'secondary', textContent: 'Volver a probar en EROS' });
-       reopen.onclick = () => {
-        entry.el.src = src.url;
-        playVideo(entry);
-        reopen.remove();
-       };
-       entry.note.after(reopen);
-      };
-      diagnostics.append(compare);
-      host.append(diagnostics);
-      const mp4Start = performance.now();
-      let frameReady = false;
-      metrics.textContent = `Firma del enlace: ${linkSeconds} s · primer fotograma: pendiente`;
-      const updateMetrics = () => {
-       if (frameReady || entry.el.readyState < 2) return;
-       frameReady = true;
-       const frame = `${((performance.now() - mp4Start) / 1000).toFixed(1)} s`;
-       metrics.textContent = `Firma del enlace: ${linkSeconds} s · primer fotograma: ${frame}`;
-      };
-      updateMetrics();
-      entry.el.addEventListener('loadeddata', updateMetrics, { once: true });
-      entry.el.addEventListener('canplay', updateMetrics, { once: true });
-     }
-     if (r2Video && entry.el.readyState < 2) {
-      entry.delay = setTimeout(() => {
-       if (entry.dead || entry.el.readyState >= 2 || entry.el.error) return;
-       entry.note.textContent = `Esperando el primer fotograma de R2. El enlace tardó ${linkSeconds} s.`;
-      }, 8000);
-     }
-     if (entry.autoplay && entry.el) playVideo(entry);
+     if (opts.driveNote) entry.note.textContent = `Subtítulos no disponibles (${opts.driveNote}). Se muestra el visor de Drive.`;
     }
-   } catch (e) { clearTimeout(entry.delay); if (!entry.dead) {entry.started=false; const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar'});retry.onclick=()=>open(entry.autoplay);host.replaceChildren(document.createTextNode(e.message+' '),retry)} }
+   } catch (e) {
+    if (entry.dead) return;
+    entry.started = false;
+    const retry = make('button', { type: 'button', className: 'secondary', textContent: 'Reintentar' });
+    retry.onclick = () => open();
+    host.replaceChildren(document.createTextNode(e.message + ' '), retry);
+   }
   };
-  // Una portada registrada y el video se resuelven por separado.
+  // Portada opcional (imagen registrada en assets); las de Drive no se usan.
   const loadPoster = async () => {
    if (!opts.poster || opts.poster.provider === 'drive') return;
    try {
-    const { url } = await resolve({ ...opts.poster, assetId: opts.poster.id });
+    const { url } = await resolve(opts.poster);
     if (entry.dead) return;
     entry.posterUrl = url;
-    if (entry.preview) {
-     if (r2Video) thumbnailStatus.textContent = 'Miniatura: imagen registrada en el catálogo.';
-     setPreviewImage(entry.preview, url, entry.onPreviewError);
-    }
-    else if (entry.el?.tagName === 'VIDEO' && !r2Video) entry.el.poster = url;
-   } catch (e) {
-    if (r2Video && !entry.dead) thumbnailStatus.textContent = 'Miniatura: no se pudo obtener la imagen registrada.';
-    console.warn('Portada no disponible', e);
-   }
+    if (entry.el?.tagName === 'VIDEO') entry.el.poster = url;
+   } catch (e) { console.warn('Portada no disponible', e) }
   };
-  if (r2Video && !asset.resource) {
-   const preview = videoPreview(entry, opts);
-   const loadThumbnail = async () => {
-    if (opts.poster && opts.poster.provider !== 'drive') return loadPoster();
-    if (/^https:\/\//i.test(ref.location)) {
-     thumbnailStatus.textContent = 'Miniatura: este video usa un enlace directo y requiere una imagen registrada.';
-     return;
-    }
-    try {
-     const { url } = await resolve({ ...ref, preview: true });
-     if (entry.dead) return;
-     entry.posterUrl = url;
-     thumbnailStatus.textContent = 'Miniatura: se obtuvo el enlace del JPG.';
-     if (entry.preview && !entry.preview.hidden) setPreviewImage(entry.preview, url, entry.onPreviewError);
-    } catch (e) {
-     if (!entry.dead) thumbnailStatus.textContent = `Miniatura: ${e.message}`;
-    }
-   };
-   preview.onclick = () => open(true, preview);
-   host.replaceChildren(preview);
-   if ('IntersectionObserver' in window) {
-    entry.observer = new IntersectionObserver(entries => {
-     if (!entries.some(x => x.isIntersecting)) return;
-     entry.observer.disconnect();
-     warmVideo();
-     loadThumbnail();
-    }, { threshold: 0.15 });
-    entry.observer.observe(host);
-   } else { warmVideo(); loadThumbnail(); }
-   return;
-  }
   if (asset.kind === 'video') loadPoster();
-  if(asset.kind==='video'&&!asset.resource&&'IntersectionObserver' in window){
-   const load=make('button',{type:'button',className:'eros-load',textContent:'▶ Preparar video'}); load.onclick=()=>open();host.replaceChildren(load);
-   entry.observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))open()},{rootMargin:'100px 0px'});entry.observer.observe(host);
-  }else await open();
+  if (asset.kind === 'video' && !asset.resource && 'IntersectionObserver' in window) {
+   const load = make('button', { type: 'button', className: 'eros-load', textContent: '▶ Preparar video' }); load.onclick = () => open(); host.replaceChildren(load);
+   entry.observer = new IntersectionObserver(entries => { if (entries.some(x => x.isIntersecting)) open() }, { rootMargin: '100px 0px' }); entry.observer.observe(host);
+  } else await open();
  }
 
  // Detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.dead = true; clearTimeout(e.delay); e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
+   e.dead = true; e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }
  }
  document.addEventListener('play', e => { if (e.target.dataset?.loop) return; document.querySelectorAll('video,audio').forEach(m => { if (m !== e.target && !m.dataset.loop) m.pause() }) }, true);
- return { mount, release, resolve };
+ return { mount, release };
 })();

@@ -1,6 +1,4 @@
 let courses=[],modules=[],lessons=[],lprog={},detail={},queue=Promise.resolve(),season={},pendingLesson=new Set(),pendingDone=new Set();
-// Tipos de bloque: etiqueta visible. Un tipo nuevo sin etiqueta se muestra como lectura simple.
-const BLOCK_LABEL={intro:'Concepto',perspective:'Perspectivas',variation:'Variación',practice:'Práctica',text:'Lectura',video:'Video',audio:'Audio',image:'Ilustraciones',animation:'Animación',gallery:'Galería',document:'Documento',application:'Aplicación'};
 // Al inicio solo se carga el catálogo; el contenido de cada lección se pide al abrirla.
 async function loadCourses(){
  const [c,m,l,p]=await Promise.all([db.from('courses').select('*').order('position'),db.from('modules').select('*').order('position'),db.from('lessons').select('*').order('position'),db.from('lesson_progress').select('*').eq('user_id',user.id)]);
@@ -20,19 +18,11 @@ function directLesson(c){
  return ms.length===1&&ls.length===1&&ls[0].module_id===ms[0].id&&String(ms[0].title||'').startsWith('[directo] ')?ls[0]:null;
 }
 function getRoute(){let m=location.hash.match(/^#curso\/([\w-]+)(?:\/leccion\/([\w-]+))?$/);return m?{c:m[1],l:m[2]||directLesson(m[1])?.id||null}:null}
-function inCourse(){let r=getRoute();return !!(r&&courses.some(c=>c.id===r.c))}
 function leaveCourse(){if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function openCourse(id){location.hash='#curso/'+id}
 function openLesson(id){let l=lessons.find(x=>x.id===id);if(l){if(user&&!lprog[id])saveLesson(id,{});location.hash='#curso/'+l.course_id+'/leccion/'+id}}
-function startCourse(){courses.length===1?openCourse(courses[0].id):go('Cursos')}
 
 const coverOf=c=>[courseTopic(c)?.cover,c.cover].find(nonempty)||'';
-function courseCards(q='', collection=courses){
- return collection.filter(c=>!q||`${c.title} ${c.description}`.toLowerCase().includes(q)).map(c=>
-  visualCard({title:courseTitle(c),cover:coverOf(c),action:`data-course="${esc(c.id)}"`,progress:lessonStats(lessons.filter(l=>l.course_id===c.id))})
- ).join('');
-}
-function lessonImagePath(path){return String(path||'').replace(/^\/(?=assets\/)/,'')}
 function lessonCard(l,n,showNumber=true){
  return visualCard({title:l.title,cover:l.cover,label:'Lección',number:showNumber?n:undefined,
   action:`data-lesson="${esc(l.id)}"`,progress:lessonStats([l]),done:!!lprog[l.id]?.done});
@@ -188,7 +178,6 @@ document.addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;let d=b.dataset;
  if(d.course)openCourse(d.course);
  if(d.lesson)openLesson(d.lesson);
- if(d.start!==undefined)startCourse();
  if(d.back){const c=courses.find(x=>x.id===getRoute()?.c);go(c?courseBackPage(c):'Cursos')}
  if(d.season!==undefined){let r=getRoute();if(r){season[r.c]=+d.season;render()}}
  if(d.retry){delete detail[d.retry];render()}

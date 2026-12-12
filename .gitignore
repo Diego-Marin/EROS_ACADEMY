@@ -1,32 +1,21 @@
-
-# Ignorar todo por defecto
+# Ignorar todo por defecto: solo se publica lo de abajo (GitHub Pages)
 /*
 
-# Archivos públicos de la aplicación
+# Sitio
 !/.gitignore
 !/index.html
-!/style.css
-!/player.css
 !/config.js
-!/app.js
-!/course.js
-!/stages.js
-!/media.js
 !/academia.json
-
-# Aplicación PWA
 !/manifest.webmanifest
 !/sw.js
-!/pwa.js
-
-# Recursos públicos
+!/css/
+!/js/
 !/assets/
 
-# Archivos privados
+# Nunca publicar (también dentro de assets/)
 *.sql
 *.csv
 *.zip
-*.json
 *.mp4
 *.webm
 *.mp3
@@ -35,11 +24,10 @@
 *.srt
 *.vtt
 *.env
-
-# Credenciales privadas: añadir al FINAL del .gitignore existente
-/privado/
-
-
-# Excepciones
+*.json
 !/academia.json
+!/manifest.webmanifest
 
+# Privado (local)
+/privado/
+/_archivo/

@@ -1,8 +1,8 @@
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let academyState = "loading", academyError = "";
-let db = null, user = null, files = [], progress = {}, page = 'Cursos', cat = null, current = null;
+let db = null, user = null, files = [], progress = {}, page = 'Cursos', current = null;
 const config = window.EROS_CONFIG || {}; const configured = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase);
-function go(p) { page = (p === 'Inicio' || p === 'Camino') ? 'Cursos' : p; cat = null; if(location.hash !== '#'+page) location.hash = '#'+page; else render(); }
+function go(p) { page = (p === 'Inicio' || p === 'Camino') ? 'Cursos' : p; if(location.hash !== '#'+page) location.hash = '#'+page; else render(); }
 function setAccount(n, sub) { $('#account').innerHTML = n ? `<span class="avatar">${esc(n.charAt(0).toUpperCase())}</span><span class="pname"><strong>${esc(n)}</strong><small>${esc(sub || 'Miembro')}</small></span><span class="chev">⌄</span>` : '' }
 function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')[0] || ''; return n.charAt(0).toUpperCase() + n.slice(1) }
 function render() {
@@ -34,6 +34,6 @@ async function openFile(id) { let f = files.find(x => x.id === id); if (!f) retu
 $('#close').onclick = () => $('#viewer').close();
 $('#viewer').addEventListener('close', () => { Media.release($('#media')); $('#media').replaceChildren(); current = null; });
 $('#complete').onclick = async () => { if (!current) return; try { await update(current.id, { done: true }); $('#viewerStatus').textContent = 'Avance guardado.' } catch (e) { $('#viewerStatus').textContent = e.message } }; $('#saveNote').onclick = async () => { if (!current) return; try { await update(current.id, { note: $('#note').value }); $('#viewerStatus').textContent = 'Nota guardada.' } catch (e) { $('#viewerStatus').textContent = e.message } };
-document.addEventListener('click', e => { let b = e.target.closest('button'); if (!b) return; if (b.dataset.page) go(b.dataset.page); if (b.hasAttribute('data-course-category')) { courseCategory = b.dataset.courseCategory; render(); $('#content .course-filters [aria-pressed="true"]')?.focus({preventScroll:true}); } if (b.dataset.cat) go('Biblioteca'); if (b.dataset.open) openFile(b.dataset.open) }); if (configured) { db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); addEventListener('DOMContentLoaded', () => db.auth.getSession().then(({ data, error }) => { if (error) throw error; return enter(data.session) }).catch(e => { $('#loginError').textContent = e.message; if (!$('#login').open) $('#login').showModal() })) }
+document.addEventListener('click', e => { let b = e.target.closest('button'); if (!b) return; if (b.dataset.page) go(b.dataset.page); if (b.hasAttribute('data-course-category')) { courseCategory = b.dataset.courseCategory; render(); $('#content .course-filters [aria-pressed="true"]')?.focus({preventScroll:true}); } if (b.dataset.open) openFile(b.dataset.open) }); if (configured) { db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey); addEventListener('DOMContentLoaded', () => db.auth.getSession().then(({ data, error }) => { if (error) throw error; return enter(data.session) }).catch(e => { $('#loginError').textContent = e.message; if (!$('#login').open) $('#login').showModal() })) }
 $('#account').onclick = e => { e.stopPropagation(); $('#umenu').hidden = !$('#umenu').hidden };
 document.addEventListener('click', () => { $('#umenu').hidden = true });

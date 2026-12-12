@@ -1,4 +1,4 @@
-// v4.36
+// v4.60
 // Sin Cache Storage: el contenido privado y las solicitudes de autenticación no se almacenan aquí.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
