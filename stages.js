@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=450',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=451',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -127,8 +127,19 @@ const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
 function topicCard(t,i){const cs=topicCourses(t);return visualCard({title:t.title,cover:t.cover,aviso:t.aviso,label:t.parent?"Lección":"Tema",number:i+1,action:!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`,progress:topicStats(t)});}
+function attractionRoute(stage, topics){
+ const titles = topics.map((t,i)=>{
+  const cs=topicCourses(t), st=topicStats(t);
+  const action=!t.children.length&&cs.length===1?`data-course="${esc(cs[0].id)}"`:`data-page="${esc(topicPage(t))}"`;
+  const done=st.t>0&&st.d===st.t;
+  return `<li><button type="button" class="attraction-topic" ${action}><span class="attraction-step" aria-label="Tema ${i+1}">${String(i+1).padStart(2,'0')}</span><span class="attraction-topic-copy"><strong>${esc(t.title)}</strong>${progressMarkup(st,'card-progress')}</span><span class="attraction-arrow" aria-hidden="true">${done?'✓':'›'}</span></button></li>`;
+ }).join('');
+ return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead attraction-heading"><h1>${esc(stage.title)}</h1><p>${esc(stage.desc||'')}</p>${progressMarkup(stageStats(stage.id),'summary-progress')}</section><ol class="attraction-route" aria-label="Temas de Atracción y seducción">${titles}</ol>`;
+}
+
 function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
+ if(id==='atraccion'&&!extra.length)return attractionRoute(s,plan.filter(t=>!hiddenTopic(t)));
  return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:plan.filter(t=>!hiddenTopic(t)).length+i+1,action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
