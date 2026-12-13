@@ -345,3 +345,6 @@ body{background:#070709}
  .attraction-topic{grid-template-columns:32px minmax(0,1fr) 14px;gap:10px;padding-inline:12px}
  .attraction-step{width:32px;height:32px}
 }
+/* Botón de "Visto": se pone verde cuando la lección está marcada */
+.topic-video [data-done][aria-pressed="true"],.lesson-completion .completion-button.completed{background:#1f9d6b;border:1px solid #34c98b;color:#fff;font-weight:600}
+.topic-video [data-done][aria-pressed="true"]:hover,.lesson-completion .completion-button.completed:hover{background:#25b07a}

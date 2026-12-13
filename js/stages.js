@@ -66,16 +66,23 @@ function topicStats(t){
  if(own.length)parts.push(stats(own));
  return groupStats(parts,'lecciones');
 }
+// Total real de lecciones de un tema (propias + las de sus subtemas visibles).
+function topicLessonTotal(t){
+ const own=topicCourses(t);
+ return (own.length?stats(own).t:0)+t.children.filter(x=>!hiddenTopic(x)).reduce((n,x)=>n+topicLessonTotal(x),0);
+}
 function stageStats(id){
  const plan=(STUDY_PLAN[id]||[]).filter(t=>!hiddenTopic(t));
  const extra=inStage(id).filter(c=>!courseTopic(c));
- return groupStats([...plan.map(topicStats),...extra.map(c=>stats([c]))],'temas');
+ const st=groupStats([...plan.map(topicStats),...extra.map(c=>stats([c]))],'temas');
+ st.lessons=plan.reduce((n,t)=>n+topicLessonTotal(t),0)+extra.reduce((n,c)=>n+stats([c]).t,0);
+ return st;
 }
 function percent(st){return st.t&&st.d===st.t?100:Math.min(99,Math.round(st.p));}
 function progressMarkup(st,cls=''){
  const n=percent(st),done=st.t>0&&st.d===st.t;
  const showPercent=cls!=='card-progress';
- return `<span class="study-progress ${cls}${done?' is-complete':''}"><span class="study-progress-head"><span class="study-progress-count">${done&&showPercent?'✓ ':''}${st.t?`${st.d}/${st.t} ${st.unit||'lecciones'} ${st.unit==='temas'||st.unit==='cursos'?'completados':'completadas'}`:'Pendiente de contenido'}</span>${showPercent?`<strong class="study-percent">${n}%</strong>`:''}</span><span class="study-track" role="progressbar" aria-label="Avance de estudio, incluidos los ${st.unit||'temas y lecciones'} en curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${st.p}%"></span></span></span>`;
+ return `<span class="study-progress ${cls}${done?' is-complete':''}"><span class="study-progress-head"><span class="study-progress-count">${done&&showPercent?'✓ ':''}${st.t?`${st.d}/${st.t} ${st.unit||'lecciones'} ${st.unit==='temas'||st.unit==='cursos'?'completados':'completadas'}${st.lessons?` · ${st.lessons} ${st.lessons===1?'lección':'lecciones'}`:''}`:'Pendiente de contenido'}</span>${showPercent?`<strong class="study-percent">${n}%</strong>`:''}</span><span class="study-track" role="progressbar" aria-label="Avance de estudio, incluidos los ${st.unit||'temas y lecciones'} en curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${st.p}%"></span></span></span>`;
 }
 
 function sectionNav(active) {

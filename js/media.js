@@ -51,11 +51,11 @@ const Media = (() => {
   };
   requestAnimationFrame(measure);
 
-  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
+  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Pantalla completa'});
   const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
   cinema.onclick=()=>{
    if(entry.close||entry.dead)return;
-   const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar modo cine'});
+   const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar pantalla completa'});
    const space=make('div',{className:'eros-cinema-placeholder'});
    space.style.height=`${wrap.getBoundingClientRect().height}px`;
    const overflow=document.body.style.overflow;
@@ -211,7 +211,7 @@ const Media = (() => {
     catch (e) { if (entry.fallbackDrive) entry.fallbackDrive(e.message); else entry.note.textContent = e.message }
    });
    const speed = make('select', { ariaLabel: 'Velocidad' });
-   [0.75, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option(v + '×', v, v === 1, v === 1)));
+   [0.75, 0.87, 0.9, 0.95, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option((v < 1 ? v.toFixed(2) : v) + '×', v, v === 1, v === 1)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
@@ -222,7 +222,7 @@ const Media = (() => {
    } else box.append(el, bar);
    entry.el = el;
    if(tag==='video') {
-    const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Modo cine'});
+    const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Pantalla completa'});
     bar.append(cinema);
     cinema.onclick=()=>{
      if(entry.close||entry.dead)return;
@@ -241,7 +241,7 @@ const Media = (() => {
       placeholder.replaceWith(el);entry.close=null;
       if(!entry.dead){if(Number.isFinite(position)&&Math.abs(el.currentTime-position)>0.5)try{el.currentTime=position}catch(_){};if(playing&&el.paused)el.play().catch(()=>{})}
      };
-     try{entry.close=overlay(el,opts.title||'Modo cine',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Modo cine:',e)}
+     try{entry.close=overlay(el,opts.title||'Pantalla completa',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Pantalla completa:',e)}
     };
     el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{entry.note.textContent=''});

@@ -2,6 +2,10 @@ const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&
 let academyState = "loading", academyError = "";
 let db = null, user = null, files = [], progress = {}, page = 'Cursos', current = null;
 const config = window.EROS_CONFIG || {}; const configured = !!(config.supabaseUrl && config.supabaseAnonKey && window.supabase);
+// Al abrir la app siempre se empieza en el Inicio (Cursos), sin restaurar la última lección.
+if (location.hash && location.hash !== '#Cursos') history.replaceState(null, '', location.pathname + location.search + '#Cursos');
+// Si vuelves a la app tras estar fuera más de 5 minutos, también regresa al Inicio.
+{ let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return } if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && location.hash !== '#Cursos') location.hash = '#Cursos'; hiddenAt = 0 }) }
 function go(p) { page = (p === 'Inicio' || p === 'Camino') ? 'Cursos' : p; if(location.hash !== '#'+page) location.hash = '#'+page; else render(); }
 function setAccount(n, sub) { $('#account').innerHTML = n ? `<span class="avatar">${esc(n.charAt(0).toUpperCase())}</span><span class="pname"><strong>${esc(n)}</strong><small>${esc(sub || 'Miembro')}</small></span><span class="chev">⌄</span>` : '' }
 function displayName(u) { let n = u?.user_metadata?.name || u?.email?.split('@')[0] || ''; return n.charAt(0).toUpperCase() + n.slice(1) }
