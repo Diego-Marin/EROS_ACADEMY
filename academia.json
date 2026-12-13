@@ -33,6 +33,13 @@
           "title": "Despierta el deseo",
           "topics": [],
           "layout": "video-list"
+        },
+        {
+          "slug": "individualidad-y-perspectiva-femenina",
+          "title": "Bonus: Mantén viva la atracción",
+          "cover": "assets/psicologia.jpg",
+          "topics": [],
+          "desc": "Cómo conservar la curiosidad y el deseo con el tiempo."
         }
       ],
       "courseCategory": "Seducción"
@@ -45,6 +52,13 @@
       "cover": "assets/placer.webp",
       "topics": [
         {
+          "title": "Introducción (En construcción)",
+          "slug": "introduccion-al-placer",
+          "topics": [],
+          "cover": "",
+          "desc": "Punto de partida del área."
+        },
+        {
           "title": "El Juego Previo",
           "slug": "el-juego-previo",
           "aliases": [
@@ -55,7 +69,25 @@
           "desc": "Comprende la disposición, la cercanía y la comunicación íntima."
         },
         {
-          "title": "Como tocar a una Mujer",
+          "title": "Sexo oral (En construcción)",
+          "slug": "fundamentos-del-sexo-oral",
+          "aliases": [
+            "fundamentos-del-sexo-oral",
+            "comunicacion-y-comodidad"
+          ],
+          "topics": [
+            "Anatomía",
+            "consentimiento",
+            "preferencias",
+            "Acuerdos",
+            "retroalimentación",
+            "límites"
+          ],
+          "cover": "assets/",
+          "desc": "Fundamentos de anatomía, comodidad y comunicación íntima."
+        },
+        {
+          "title": "Técnicas del tacto",
           "slug": "contacto-fisico-y-sensibilidad",
           "aliases": [
             "contacto-fisico-y-sensibilidad",
@@ -81,25 +113,7 @@
           "desc": "Explora la sensibilidad corporal y las preferencias individuales."
         },
         {
-          "title": "Sexo oral.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
-          "slug": "fundamentos-del-sexo-oral",
-          "aliases": [
-            "fundamentos-del-sexo-oral",
-            "comunicacion-y-comodidad"
-          ],
-          "topics": [
-            "Anatomía",
-            "consentimiento",
-            "preferencias",
-            "Acuerdos",
-            "retroalimentación",
-            "límites"
-          ],
-          "cover": "assets/",
-          "desc": "Fundamentos de anatomía, comodidad y comunicación íntima."
-        },
-        {
-          "title": "Posiciones sexuales.(𝘌𝘯 𝘤𝘰𝘯𝘴𝘵𝘳𝘶𝘤𝘤𝘪ó𝘯)",
+          "title": "Posiciones y técnicas (En construcción)",
           "slug": "fundamentos-de-las-posiciones-sexuales",
           "aliases": [
             "fundamentos-de-las-posiciones-sexuales",
@@ -118,76 +132,71 @@
           ],
           "cover": "assets/",
           "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
+        },
+        {
+          "title": "Después del sexo (En construcción)",
+          "slug": "despues-del-sexo",
+          "topics": [],
+          "cover": "",
+          "desc": "Cercanía, comunicación y cuidado tras el encuentro."
+        },
+        {
+          "title": "Bonus (En construcción)",
+          "slug": "bonus-placer",
+          "topics": [],
+          "cover": "",
+          "desc": "Material complementario del área."
         }
       ],
       "courseCategory": "Seducción"
     },
     {
-      "id": "dominio",
+      "id": "rendimiento",
       "title": "Rendimiento sexual",
       "desc": "Control, rendimiento y salud sexual masculina.",
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
       "cover": "",
       "topics": [
         {
-          "title": "Control eyaculatorio",
-          "slug": "control-eyaculatorio",
+          "title": "Erecciones a tu medida (En construcción)",
+          "slug": "erecciones-a-tu-medida",
+          "aliases": [
+            "ereccion-y-salud-masculina"
+          ],
+          "topics": [],
+          "cover": "",
+          "desc": "Fisiología eréctil y hábitos que la favorecen."
+        },
+        {
+          "title": "Durar más (En construcción)",
+          "slug": "durar-mas",
           "aliases": [
             "control-eyaculatorio"
           ],
-          "topics": [
-            "Respuesta sexual",
-            "opciones de tratamiento",
-            "expectativas"
-          ],
-          "cover": "assets/topics/control-eyaculatorio.svg",
-          "desc": "Comprende el control eyaculatorio y las opciones de tratamiento."
+          "topics": [],
+          "cover": "",
+          "desc": "Control eyaculatorio y manejo de la presión."
         },
         {
-          "title": "Ansiedad de rendimiento",
-          "slug": "ansiedad-de-rendimiento",
+          "title": "Ejercicios de Kegel (En construcción)",
+          "slug": "ejercicios-kegel",
           "aliases": [
-            "ansiedad-de-rendimiento"
-          ],
-          "topics": [
-            "Atención",
-            "presión",
-            "comunicación"
-          ],
-          "cover": "assets/topics/ansiedad-de-rendimiento.svg",
-          "desc": "Reconoce la presión y desarrolla confianza durante la intimidad."
-        },
-        {
-          "title": "Erección y suelo pélvico",
-          "slug": "ereccion-y-salud-masculina",
-          "aliases": [
-            "ereccion-y-salud-masculina",
             "suelo-pelvico-y-bienestar"
           ],
-          "topics": [
-            "Fisiología",
-            "hábitos",
-            "evaluación clínica",
-            "Anatomía",
-            "coordinación",
-            "orientación profesional"
-          ],
-          "cover": "assets/topics/ereccion-y-salud-masculina.svg",
-          "desc": "Conoce la fisiología eréctil y el bienestar del suelo pélvico."
+          "topics": [],
+          "cover": "",
+          "desc": "Suelo pélvico: coordinación y práctica."
         },
         {
-          "title": "Hábitos sexuales conscientes",
-          "slug": "habitos-sexuales-conscientes",
+          "title": "Bonus (En construcción)",
+          "slug": "bonus-rendimiento",
           "aliases": [
+            "ansiedad-de-rendimiento",
             "habitos-sexuales-conscientes"
           ],
-          "topics": [
-            "Pornografía",
-            "compulsividad",
-            "autocuidado"
-          ],
-          "cover": "assets/topics/habitos-sexuales-conscientes.svg",
-          "desc": "Cultiva hábitos saludables y una sexualidad consciente."
+          "topics": [],
+          "cover": "",
+          "desc": "Material complementario del área."
         }
       ],
       "courseCategory": "Seducción"
