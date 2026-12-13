@@ -109,15 +109,18 @@ function optionalCover(path, cls='stage-art') {
  if(/\/$/.test(src)) return '';
  return `<img class="${esc(cls)}" src="${esc(src)}" alt="" onerror="this.remove()">`;
 }
-function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false,aviso}) {
+function visualCard({title,cover,number,action,progress,label="Curso",area="",done=false,aviso,meta=""}) {
  const status=aviso==='actualizado'?'Actualizado':aviso==='en-construccion'?'En construcción':'';
  const suffix=title.match(/\s*\(([^()]*)\)\s*$/);
  const pending=suffix&&/^en construcci[oó]n$/i.test(suffix[1].normalize('NFKC').trim());
  const name=pending?title.slice(0,suffix.index).trimEnd():title;
  const tag=number==null?label:`${label} ${number}`;
- return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${status||pending?`<span class="card-status">${esc(status||'Próximamente')}</span>`:''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
+ return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${meta}${status||pending?`<span class="card-status">${esc(status||'Próximamente')}</span>`:''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
 }
-function stageCard(s) {return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:stageStats(s.id)});}
+function stageCard(s) {
+ const st=stageStats(s.id),n=(v,uno,otros)=>`<span><b>${v}</b> ${v===1?uno:otros}</span>`;
+ return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:{...st,lessons:0},meta:`<span class="card-meta">${n(st.t,'tema','temas')}${n(st.lessons||0,'lección','lecciones')}</span>`});
+}
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}
 function descendantCourses(t){return [...topicCourses(t),...t.children.filter(x=>!hiddenTopic(x)).flatMap(descendantCourses)];}
