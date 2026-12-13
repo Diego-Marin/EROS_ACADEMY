@@ -27,6 +27,10 @@ function lessonCard(l,n,showNumber=true){
  return visualCard({title:l.title,cover:l.cover,label:'Lección',number:showNumber?n:undefined,
   action:`data-lesson="${esc(l.id)}"`,progress:lessonStats([l]),done:!!lprog[l.id]?.done});
 }
+function lessonRow(l,n){
+ const done=!!lprog[l.id]?.done;
+ return `<li><button type="button" class="attraction-topic" data-lesson="${esc(l.id)}"><span class="attraction-step" aria-label="Lección ${n}">${String(n).padStart(2,'0')}</span><span class="attraction-topic-copy"><strong>${esc(l.title)}</strong>${progressMarkup(lessonStats([l]),'card-progress')}</span><span class="attraction-arrow" aria-hidden="true">${done?'✓':'›'}</span></button></li>`;
+}
 function groups(c,ls,all){
  let g=modules.filter(m=>m.course_id===c.id).map(m=>({title:m.title,a:ls.filter(l=>l.module_id===m.id)})),rest=ls.filter(l=>!modules.some(m=>m.id===l.module_id));
  if(rest.length)g.push({title:'Lecciones',a:rest});
@@ -38,7 +42,7 @@ function courseHtml(c,ls){
  let i=season[c.id];if(!(i>=0&&i<gs.length))i=Math.max(0,gs.findIndex(g=>g.a.some(l=>!lprog[l.id]?.done)));
  const g=gs[i];
  const tabs=gs.length>1?`<div class="seasons">${gs.map((x,k)=>{return `<button class="tile season${k===i?' active':''}" data-season="${k}"><span class="card-ribbon">Tema</span><strong>${esc(x.title)}</strong>${progressMarkup(lessonStats(x.a),'card-progress')}</button>`}).join('')}</div>`:'';
- const body=g&&g.a.length?`<div class="grid lessons lesson-list">${g.a.map(l=>lessonCard(l,num.get(l.id),!courseTopic(c)?.parent)).join('')}</div>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
+ const body=g&&g.a.length?`<ol class="attraction-route" aria-label="Lecciones de ${esc(courseTitle(c))}">${g.a.map(l=>lessonRow(l,num.get(l.id))).join('')}</ol>`:'<div class="empty">Esta temporada estará disponible próximamente.</div>';
  return `<div class="crumbs"><button data-back="1">← ${esc(courseBackTitle(c))}</button></div><section class="chero"><h1>${esc(courseTitle(c))}</h1>${progressMarkup(lessonStats(ls),'summary-progress')}</section>${tabs}<section class="section">${body}</section>`;
 }
 function paras(s){

@@ -129,12 +129,12 @@ function attractionRoute(stage, topics){
   const done=st.t>0&&st.d===st.t;
   return `<li><button type="button" class="attraction-topic" ${action}><span class="attraction-step" aria-label="Tema ${i+1}">${String(i+1).padStart(2,'0')}</span><span class="attraction-topic-copy"><strong>${esc(t.title)}</strong>${progressMarkup(st,'card-progress')}</span><span class="attraction-arrow" aria-hidden="true">${done?'✓':'›'}</span></button></li>`;
  }).join('');
- return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead attraction-heading"><h1>${esc(stage.title)}</h1><p>${esc(stage.desc||'')}</p>${progressMarkup(stageStats(stage.id),'summary-progress')}</section><ol class="attraction-route" aria-label="Temas de Atracción y seducción">${titles}</ol>`;
+ return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead attraction-heading"><h1>${esc(stage.title)}</h1><p>${esc(stage.desc||'')}</p>${progressMarkup(stageStats(stage.id),'summary-progress')}</section><ol class="attraction-route" aria-label="Temas de ${esc(stage.title)}">${titles}</ol>`;
 }
 
 function stageHtml(id){const s=stageOf(id);if(!s)return '<div class="empty">Curso no encontrado.</div>';const plan=STUDY_PLAN[s.id]||[];
  const extra=inStage(s.id).filter(c=>!courseTopic(c));
- if(id==='atraccion'&&!extra.length)return attractionRoute(s,plan.filter(t=>!hiddenTopic(t)));
+ if(!extra.length)return attractionRoute(s,plan.filter(t=>!hiddenTopic(t)));
  return `<button class="stage-back" data-page="Cursos">← Cursos</button><section class="stagehead compact-stage"><h1>${esc(s.title)}</h1>${progressMarkup(stageStats(s.id),'summary-progress')}</section><div class="path-gallery topic-gallery">${plan.filter(t=>!hiddenTopic(t)).map(topicCard).join('')}${extra.map((c,i)=>visualCard({title:c.title,cover:coverOf(c),label:"Tema",number:plan.filter(t=>!hiddenTopic(t)).length+i+1,action:`data-course="${esc(c.id)}"`,progress:stats([c])})).join('')}</div>`;
 }
 function topicHtml(r){const t=r.topic,s=stageOf(r.id),cs=topicCourses(t),children=t.children.filter(x=>!hiddenTopic(x));const back=parentPage(t),label=t.parent?TOPIC_INDEX[t.parent].title:s.title;
