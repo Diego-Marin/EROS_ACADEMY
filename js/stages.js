@@ -118,8 +118,9 @@ function visualCard({title,cover,number,action,progress,label="Curso",area="",do
  return `<button class="path-card" ${area?`data-palette="${esc(area)}"`:""} ${action}><span class="path-visual">${optionalCover(cover)}</span><span class="path-copy"><span class="card-ribbon">${esc(tag)}</span><strong>${esc(name)}</strong>${meta}${status||pending?`<span class="card-status">${esc(status||'Próximamente')}</span>`:''}${progressMarkup(progress,'card-progress')}</span>${done?'<span class="card-check" aria-hidden="true">✓</span>':''}</button>`;
 }
 function stageCard(s) {
- const st=stageStats(s.id),n=(v,uno,otros)=>`<span><b>${v}</b> ${v===1?uno:otros}</span>`;
- return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:{...st,lessons:0},meta:`<span class="card-meta">${n(st.t,'tema','temas')}${n(st.lessons||0,'lección','lecciones')}</span>`});
+ const st=stageStats(s.id),ld=stats(inStage(s.id)).d,lt=st.lessons||0;
+ const n=(d,t,uno,otros,ok)=>`<span${t>0&&d===t?' class="is-done"':''}><b>${t?d+'/'+t:'0'}</b> ${t===1?uno:otros}${t?' <small>${ok}</small>':''}</span>`;
+ return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:st,meta:`<span class="card-meta">${n(st.d,st.t,'tema','temas','completados')}${n(ld,lt,'lección','lecciones','completadas')}</span>`});
 }
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
 function topicCourses(t){return inStage(t.area).filter(c=>courseTopic(c)===t).sort((a,b)=>Number(b.slug===t.slug)-Number(a.slug===t.slug));}

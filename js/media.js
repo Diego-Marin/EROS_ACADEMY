@@ -210,8 +210,10 @@ const Media = (() => {
     try { const fresh = entry.renew ? await entry.renew() : await resolve(ref); if (entry.dead) return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) }
     catch (e) { if (entry.fallbackDrive) entry.fallbackDrive(e.message); else entry.note.textContent = e.message }
    });
+   const base = tag === 'video' ? 0.95 : 1; // los videos arrancan a 0.95×
+   el.defaultPlaybackRate = el.playbackRate = base;
    const speed = make('select', { ariaLabel: 'Velocidad' });
-   [0.75, 0.87, 0.9, 0.95, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option((v < 1 ? v.toFixed(2) : v) + '×', v, v === 1, v === 1)));
+   [0.75, 0.87, 0.9, 0.95, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option((v < 1 ? v.toFixed(2) : v) + '×', v, v === base, v === base)));
    speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.

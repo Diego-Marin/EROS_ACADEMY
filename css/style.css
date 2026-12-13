@@ -356,6 +356,10 @@ body{background:#070709}
 .path-card:hover{box-shadow:0 18px 36px -14px var(--course-glow),0 2px 6px #0005}
 .card-meta{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .card-meta>span{display:flex;align-items:baseline;gap:7px;font-size:15px;font-weight:600;color:#f3eaf0;line-height:1.2}
+.path-root .card-progress .study-progress-head{display:none}
+.card-meta>span{flex-wrap:wrap}
+.card-meta small{font-size:12px;font-weight:500;color:#cbbfc6}
+.card-meta .is-done b{color:#70d9ad;text-shadow:0 1px 8px #1f9d6b66}
 .card-meta b{font-size:24px;font-weight:850;color:var(--course-accent);font-variant-numeric:tabular-nums;text-shadow:0 1px 8px var(--course-glow)}
 .attraction-topic{background:linear-gradient(105deg,var(--course-glow),var(--course-surface) 68%);transition:border-color .2s,box-shadow .2s,transform .2s}
 .attraction-topic:hover,.attraction-topic:focus-visible{box-shadow:0 10px 24px -14px var(--course-solid)}
