@@ -119,7 +119,7 @@ function visualCard({title,cover,number,action,progress,label="Curso",area="",do
 }
 function stageCard(s) {
  const st=stageStats(s.id),ld=stats(inStage(s.id)).d,lt=st.lessons||0;
- const n=(d,t,uno,otros,ok)=>`<span${t>0&&d===t?' class="is-done"':''}><b>${t?d+'/'+t:'0'}</b> ${t===1?uno:otros}${t?' <small>${ok}</small>':''}</span>`;
+ const n=(d,t,uno,otros,ok)=>`<span${t>0&&d===t?' class="is-done"':''}><b>${t?d+'/'+t:'0'}</b> ${t===1?uno:otros}${t?` <small>${ok}</small>`:''}</span>`;
  return visualCard({title:s.title,cover:s.cover,aviso:s.aviso,number:s.number,label:"Curso",area:s.id,action:`data-page="s${s.id}"`,progress:st,meta:`<span class="card-meta">${n(st.d,st.t,'tema','temas','completados')}${n(ld,lt,'lección','lecciones','completadas')}</span>`});
 }
 const hiddenTopic=t=>(academy.hiddenCourses||[]).includes(t.slug);
