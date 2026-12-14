@@ -56,7 +56,8 @@
           "slug": "introduccion-al-placer",
           "topics": [],
           "cover": "",
-          "desc": "Punto de partida del área."
+          "desc": "Punto de partida del área.",
+          "layout": "video-list"
         },
         {
           "title": "El Juego Previo",
@@ -66,7 +67,8 @@
           ],
           "topics": [],
           "cover": "assets/previo.jpg",
-          "desc": "Comprende la disposición, la cercanía y la comunicación íntima."
+          "desc": "Comprende la disposición, la cercanía y la comunicación íntima.",
+          "layout": "video-list"
         },
         {
           "title": "Sexo oral",
