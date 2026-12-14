@@ -118,10 +118,10 @@ const Media = (() => {
 
  // Los subtítulos se entregan como blob para mantener independiente la descarga del video.
  async function addTracks(el, asset, entry) {
-  const tracks = asset.tracks || [];
-  if (entry.dead || !tracks.length) return;
   const spanish = t => /^es(?:[-_]|$)/i.test(t.lang || '');
-  const preferred = tracks.findIndex(spanish);
+  const tracks = (asset.tracks || []).filter(spanish);
+  if (entry.dead || !tracks.length) return;
+  const preferred = 0;
   entry.trackRequest = new AbortController();
 
   const warn = () => {

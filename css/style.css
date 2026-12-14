@@ -369,3 +369,16 @@ body{background:#070709}
 .attraction-topic:has(.is-complete) .attraction-arrow{color:#70d9ad}
 @media(prefers-reduced-motion:no-preference){.path-card:hover{transform:translateY(-3px)}.attraction-topic:hover{transform:translateX(3px)}}
 @media(max-width:700px),(max-width:950px) and (pointer:coarse){.card-meta>span{font-size:13px}.card-meta b{font-size:19px}}
+
+/* Etiqueta "Curso N" y barra de progreso más presentes */
+.card-ribbon{
+ font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;line-height:1;
+ padding:7px 13px;border-radius:999px;color:#fff;border:1px solid #ffffff3d;
+ text-shadow:0 1px 2px #0006;box-shadow:0 6px 14px -6px var(--course-solid),inset 0 1px 0 #ffffff30;
+}
+.study-track{height:11px}
+.study-track>span{box-shadow:0 0 12px -2px var(--course-solid)}
+.summary-progress .study-track{height:13px}
+.attraction-topic .study-track{height:6px}
+@media(max-width:700px),(max-width:950px) and (pointer:coarse){.card-ribbon{font-size:11px;padding:6px 11px}.study-track{height:9px}.summary-progress .study-track{height:11px}}
+.path-card{border-color:var(--course-accent)}

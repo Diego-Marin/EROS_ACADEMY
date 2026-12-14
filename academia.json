@@ -52,7 +52,7 @@
       "cover": "assets/placer.webp",
       "topics": [
         {
-          "title": "Introducción (En construcción)",
+          "title": "Introducción",
           "slug": "introduccion-al-placer",
           "topics": [],
           "cover": "",
@@ -69,7 +69,7 @@
           "desc": "Comprende la disposición, la cercanía y la comunicación íntima."
         },
         {
-          "title": "Sexo oral (En construcción)",
+          "title": "Sexo oral",
           "slug": "fundamentos-del-sexo-oral",
           "aliases": [
             "fundamentos-del-sexo-oral",
@@ -113,7 +113,7 @@
           "desc": "Explora la sensibilidad corporal y las preferencias individuales."
         },
         {
-          "title": "Posiciones y técnicas (En construcción)",
+          "title": "Posiciones y técnicas",
           "slug": "fundamentos-de-las-posiciones-sexuales",
           "aliases": [
             "fundamentos-de-las-posiciones-sexuales",
@@ -134,14 +134,14 @@
           "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
         },
         {
-          "title": "Después del sexo (En construcción)",
+          "title": "Después del sexo",
           "slug": "despues-del-sexo",
           "topics": [],
           "cover": "",
           "desc": "Cercanía, comunicación y cuidado tras el encuentro."
         },
         {
-          "title": "Bonus (En construcción)",
+          "title": "Bonus",
           "slug": "bonus-placer",
           "topics": [],
           "cover": "",
@@ -158,7 +158,7 @@
       "cover": "",
       "topics": [
         {
-          "title": "Erecciones a tu medida (En construcción)",
+          "title": "Erecciones a tu medida",
           "slug": "erecciones-a-tu-medida",
           "aliases": [
             "ereccion-y-salud-masculina"
@@ -168,7 +168,7 @@
           "desc": "Fisiología eréctil y hábitos que la favorecen."
         },
         {
-          "title": "Durar más (En construcción)",
+          "title": "Durar más",
           "slug": "durar-mas",
           "aliases": [
             "control-eyaculatorio"
@@ -178,7 +178,7 @@
           "desc": "Control eyaculatorio y manejo de la presión."
         },
         {
-          "title": "Ejercicios de Kegel (En construcción)",
+          "title": "Ejercicios de Kegel",
           "slug": "ejercicios-kegel",
           "aliases": [
             "suelo-pelvico-y-bienestar"
@@ -188,7 +188,7 @@
           "desc": "Suelo pélvico: coordinación y práctica."
         },
         {
-          "title": "Bonus (En construcción)",
+          "title": "Bonus",
           "slug": "bonus-rendimiento",
           "aliases": [
             "ansiedad-de-rendimiento",
