@@ -6,40 +6,53 @@
     {
       "id": "atraccion",
       "title": "Atracción y seducción",
-      "desc": "Descubre tu estilo, reconoce el interés mutuo y aprende a expresar lo que deseas.",
+      "desc": "Desde el primer acercamiento hasta la intimidad, practica cómo expresar interés y reconocer si es compartido.",
       "icon": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
       "cover": "assets/atraccion.jpg",
       "topics": [
         {
+          "title": "Introducción",
+          "slug": "introduccion-a-la-atraccion",
+          "topics": [],
+          "cover": "",
+          "desc": "Descubre qué influye en una primera impresión y cómo distinguir interés de suposición.",
+          "layout": "video-list"
+        },
+        {
           "slug": "despierta-tu-atractivo",
           "title": "Despierta tu atractivo",
           "topics": [],
-          "layout": "video-list"
+          "layout": "video-list",
+          "desc": "Explora tu imagen, tu comodidad y la confianza en tu cuerpo."
         },
         {
           "slug": "arte-de-seducir",
           "title": "El arte de seducir",
           "topics": [],
-          "layout": "video-list"
+          "layout": "video-list",
+          "desc": "Practica cómo acercarte, coquetear y reconocer cuándo seguir o parar."
         },
         {
           "slug": "conquista-con-palabras",
           "title": "Conquista con palabras",
           "topics": [],
-          "layout": "video-list"
+          "layout": "video-list",
+          "desc": "Pasa de un perfil con personalidad a una invitación concreta y respetuosa."
         },
         {
           "slug": "despierta-el-deseo",
           "title": "Despierta el deseo",
           "topics": [],
-          "layout": "video-list"
+          "layout": "video-list",
+          "desc": "Entiende la anticipación, el contexto y las conversaciones sobre intimidad."
         },
         {
           "slug": "individualidad-y-perspectiva-femenina",
           "title": "Bonus: Mantén viva la atracción",
           "cover": "assets/psicologia.jpg",
           "topics": [],
-          "desc": "Cómo conservar la curiosidad y el deseo con el tiempo."
+          "desc": "Recupera la curiosidad y comparte experiencias nuevas en pareja.",
+          "layout": "video-list"
         }
       ],
       "courseCategory": "Seducción"
@@ -159,6 +172,14 @@
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
       "cover": "",
       "topics": [
+        {
+          "title": "Introducción",
+          "slug": "introduccion-al-rendimiento",
+          "topics": [],
+          "cover": "",
+          "desc": "Punto de partida del área.",
+          "layout": "video-list"
+        },
         {
           "title": "Erecciones a tu medida",
           "slug": "erecciones-a-tu-medida",
