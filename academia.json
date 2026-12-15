@@ -60,7 +60,7 @@
     {
       "id": "placer",
       "title": "Domina el placer",
-      "desc": "Tacto, anatomía, placer y bienestar compartido.",
+      "desc": "Descubre cómo hablar de deseo, conocer el cuerpo y disfrutar de la intimidad sin la presión de tener todas las respuestas.",
       "icon": "M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v8c0 4-2 7-6 7-3 0-4-2-6-5l-1-3a1.5 1.5 0 012.5-1L8 13",
       "cover": "assets/placer.webp",
       "topics": [
@@ -69,18 +69,25 @@
           "slug": "introduccion-al-placer",
           "topics": [],
           "cover": "",
-          "desc": "Punto de partida del área.",
+          "desc": "¿Qué cambia cuando dejas de evaluar tu desempeño y empiezas a disfrutar de la compañía?",
           "layout": "video-list"
         },
         {
-          "title": "El Juego Previo",
+          "slug": "anatomia-del-placer",
+          "title": "Anatomía del placer",
+          "desc": "Aprende a nombrar lo que ves y descubre qué preguntas solo puede responder tu pareja.",
+          "topics": [],
+          "layout": "video-list"
+        },
+        {
+          "title": "Juego previo",
           "slug": "el-juego-previo",
           "aliases": [
             "previo-al-sexo"
           ],
           "topics": [],
           "cover": "assets/previo.jpg",
-          "desc": "Comprende la disposición, la cercanía y la comunicación íntima.",
+          "desc": "Desde una invitación hasta un beso, aprende a descubrir si ambos quieren seguir.",
           "layout": "video-list"
         },
         {
@@ -90,42 +97,18 @@
             "fundamentos-del-sexo-oral",
             "comunicacion-y-comodidad"
           ],
-          "topics": [
-            "Anatomía",
-            "consentimiento",
-            "preferencias",
-            "Acuerdos",
-            "retroalimentación",
-            "límites"
-          ],
-          "cover": "assets/",
-          "desc": "Fundamentos de anatomía, comodidad y comunicación íntima."
+          "topics": [],
+          "cover": "",
+          "desc": "Elige con tu pareja qué explorar. Las variaciones son opciones y pueden saltarse las que no les interesen.",
+          "layout": "video-list"
         },
         {
+          "cover": "assets/tecnicas.webp",
+          "slug": "tecnicas-del-tacto",
           "title": "Técnicas del tacto",
-          "slug": "contacto-fisico-y-sensibilidad",
-          "aliases": [
-            "contacto-fisico-y-sensibilidad",
-            "masaje-y-bienestar"
-          ],
-          "topics": [
-            {
-              "title": "Aprende su senbilidad",
-              "slug": "aprender-su-sensibilidad",
-              "cover": "assets/manos.webp",
-              "topics": [],
-              "desc": "Conoce la anatomía, la sensibilidad y el cuidado durante la intimidad."
-            },
-            {
-              "title": "Tecnicas de Masturbación Femenina",
-              "slug": "tecnicas-del-tacto",
-              "cover": "assets/tecnicas.webp",
-              "topics": [],
-              "desc": "Conoce las diferentes experiencias del placer y la sensibilidad."
-            }
-          ],
-          "cover": "assets/Como-tocar-a-una-mujer.jpg",
-          "desc": "Explora la sensibilidad corporal y las preferencias individuales."
+          "desc": "Aprende a escuchar una indicación y a reconocer cuándo conviene mantener, cambiar o parar.",
+          "topics": [],
+          "layout": "video-list"
         },
         {
           "title": "Posiciones y técnicas",
@@ -135,32 +118,26 @@
             "adaptaciones-y-variaciones",
             "intimidad-y-movimiento"
           ],
-          "topics": [
-            "Comodidad",
-            "movilidad",
-            "comunicación",
-            "Ergonomía",
-            "necesidades individuales",
-            "Coordinación",
-            "pausas",
-            "bienestar"
-          ],
-          "cover": "assets/",
-          "desc": "Comprende la comodidad, la movilidad y las preferencias compartidas."
+          "topics": [],
+          "cover": "",
+          "desc": "Compara opciones según la cercanía, la movilidad y la comodidad de los dos.",
+          "layout": "video-list"
         },
         {
           "title": "Después del sexo",
           "slug": "despues-del-sexo",
           "topics": [],
           "cover": "",
-          "desc": "Cercanía, comunicación y cuidado tras el encuentro."
+          "desc": "Conoce qué necesita cada uno al terminar y cómo conversar sobre lo vivido.",
+          "layout": "video-list"
         },
         {
           "title": "Bonus",
           "slug": "bonus-placer",
           "topics": [],
           "cover": "",
-          "desc": "Material complementario del área."
+          "desc": "Elige por curiosidad. Cada clase es independiente y puedes dejar aquí el recorrido cuando quieras.",
+          "layout": "video-list"
         }
       ],
       "courseCategory": "Seducción"
