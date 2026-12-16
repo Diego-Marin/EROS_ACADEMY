@@ -191,7 +191,7 @@ const Media = (() => {
  }
  function timed(tag) {
   return ({ box, asset, url, opts, entry, ref }) => {
-   const el = make(tag, { controls: true, preload: 'metadata' });
+   const el = make(tag, { controls: true, preload: asset.directDrive ? 'none' : 'metadata' });
    if (opts.title) el.setAttribute('aria-label', opts.title);
    if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
    let retryAt = 0, retries = 0;
@@ -270,7 +270,7 @@ const Media = (() => {
  };
 
 
- // Pide a la función drive-media el MP4 y los subtítulos de un video de Drive (enlaces firmados de 1 hora).
+ // Solicita pistas firmadas. El video siempre sale de Drive.
  async function driveError(error) {
   try {
    const response = error?.context;
@@ -281,7 +281,7 @@ const Media = (() => {
   } catch (_) {}
   return { text: error?.message || 'sin respuesta de drive-media' };
  }
- async function askDrive(assetId, location, viaFunction = false) {
+ async function askDrive(assetId, location) {
   const { data, error } = await db.functions.invoke('drive-media', { body: { assetId } });
   if (error) {
    const info = await driveError(error);
@@ -289,13 +289,12 @@ const Media = (() => {
    failure.silent = info.code === 'sin-subtitulos'; // un video sin SRT simplemente usa el visor de Drive
    throw failure;
   }
-  if (!data?.url) throw new Error('respuesta incompleta de drive-media');
+  if (!Array.isArray(data?.tracks)) throw new Error('respuesta incompleta de drive-media');
   const tracks = (Array.isArray(data.tracks) ? data.tracks : []).map(t => ({ lang: t.lang, label: t.label, provider: 'https', location: https(t.location) }));
-  // Con driveApiKey, el MP4 viene directo de Drive (no gasta Supabase). Los subtítulos siguen saliendo de drive-media.
-  // Si el archivo no es público o falla, el reintento usa la función (cuenta de servicio) como respaldo.
-  const key = window.EROS_CONFIG?.driveApiKey;
-  const direct = key && location && !viaFunction ? `https://www.googleapis.com/drive/v3/files/${driveId(location)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}` : '';
-  return { url: direct || https(data.url), tracks };
+  const key = window.EROS_CONFIG?.driveApiKey?.trim();
+  if (!key || !location) throw Error('Falta la configuración de Drive');
+  const url = `https://www.googleapis.com/drive/v3/files/${driveId(location)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}`;
+  return { url, tracks };
  }
  const driveStreamOn = () => window.EROS_CONFIG?.driveStream !== false;
 
@@ -331,7 +330,7 @@ const Media = (() => {
      }
      if (entry.dead) return;
      src = { url: drive.url };
-     entry.renew = async () => ({ url: (await askDrive(original.id, original.location, true)).url });
+     entry.renew = async () => ({ url: (await askDrive(original.id, original.location)).url });
      asset = { ...asset, provider: 'https', directDrive: true, tracks: drive.tracks };
      ref = { provider: 'https', location: drive.url };
     } else src = await resolve(ref);
