@@ -116,6 +116,23 @@ const Media = (() => {
   return response.text();
  }
 
+ async function driveDiagnostic(url, mediaCode) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8500);
+  try {
+   if (new URL(url).origin !== 'https://www.googleapis.com') return 'Origen inesperado';
+   const r = await fetch(url, { credentials: 'omit', headers: { Range: 'bytes=0-127' }, cache: 'no-store', signal: controller.signal });
+   const mime = (r.headers.get('Content-Type') || '').split(';')[0].replace(/[^a-z0-9+./-]/gi,'').slice(0,48);
+   let reasons = [];
+   if (!r.ok && mime.includes('json')) {
+    const err = (await r.json()).error;
+    reasons = [...(err?.details || []), ...(err?.errors || [])].map(o=>o.reason).filter(v=>typeof v==='string' && /^[a-z0-9_]{1,70}$/i.test(v));
+   } else await r.body?.cancel();
+   return ['HTTP '+r.status, ...new Set(reasons), mime, 'Media '+mediaCode, window.location.origin].filter(Boolean).join(' · ');
+  } catch (e) {
+   return (e.name==='AbortError'?'Tiempo agotado':'Sin respuesta legible (red o CORS)')+' · Media '+mediaCode+' · '+window.location.origin;
+  } finally {clearTimeout(timer); controller.abort()}
+ }
  // Los subtítulos se entregan como blob para mantener independiente la descarga del video.
  async function addTracks(el, asset, entry) {
   const spanish = t => /^es(?:[-_]|$)/i.test(t.lang || '');
@@ -192,6 +209,7 @@ const Media = (() => {
  function timed(tag) {
   return ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: asset.directDrive ? 'none' : 'metadata' });
+   if (asset.directDrive) el.crossOrigin = 'anonymous';
    if (opts.title) el.setAttribute('aria-label', opts.title);
    if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
    let retryAt = 0, retries = 0;
@@ -203,8 +221,13 @@ const Media = (() => {
    el.addEventListener('error', async () => {
     if (entry.dead) return;
     if (retries++ >= 1) {
-     if (entry.fallbackDrive) { entry.fallbackDrive('no se pudo reproducir el MP4 desde Drive'); return }
+     if (entry.fallbackDrive) {
+      const info=await driveDiagnostic(url, el.error?.code || 0);
+      if(!entry.dead)entry.fallbackDrive(info);
+      return
+     }
      entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
+    if (asset.directDrive) el.removeAttribute('crossorigin');
     const shouldPlay = !el.paused;
     retryAt = el.currentTime;
     try { const fresh = entry.renew ? await entry.renew() : await resolve(ref); if (entry.dead) return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) }
@@ -214,7 +237,7 @@ const Media = (() => {
    el.defaultPlaybackRate = el.playbackRate = base;
    const speed = make('select', { ariaLabel: 'Velocidad' });
    [0.75, 0.87, 0.9, 0.95, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option((v < 1 ? v.toFixed(2) : v) + '×', v, v === base, v === base)));
-   speed.onchange = () => el.playbackRate = el.defaultPlaybackRate = +speed.value;
+   speed.onchange = () => { entry.speedChosen=true; el.playbackRate = el.defaultPlaybackRate = +speed.value };
    const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
    if (asset.directDrive) {
@@ -250,6 +273,9 @@ const Media = (() => {
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
    }
    if (tag === 'video') addTracks(el, asset, entry);
+   if (asset.directDrive) el.addEventListener('loadedmetadata', () => {
+    if (!entry.speedChosen) el.playbackRate = el.defaultPlaybackRate = base;
+   });
    el.src = url;
   };
  }
@@ -330,7 +356,7 @@ const Media = (() => {
      }
      if (entry.dead) return;
      src = { url: drive.url };
-     entry.renew = async () => ({ url: (await askDrive(original.id, original.location)).url });
+     entry.renew = async () => ({ url: drive.url });
      asset = { ...asset, provider: 'https', directDrive: true, tracks: drive.tracks };
      ref = { provider: 'https', location: drive.url };
     } else src = await resolve(ref);
@@ -345,7 +371,7 @@ const Media = (() => {
     }
     if (!entry.dead) {
      host.replaceChildren(box, entry.note);
-     if (opts.driveNote) entry.note.textContent = `Subtítulos no disponibles (${opts.driveNote}). Se muestra el visor de Drive.`;
+     if (opts.driveNote) entry.note.textContent = `Visor de Drive sin controles de EROS. Diagnóstico · ${opts.driveNote}`;
     }
    } catch (e) {
     if (entry.dead) return;
