@@ -140,7 +140,7 @@
       "title": "Rendimiento sexual",
       "desc": "Control, rendimiento y salud sexual masculina.",
       "icon": "M10 9a5 5 0 100 10 5 5 0 000-10zM14 10l6-6M15 4h5v5",
-      "cover": "",
+      "cover": "./assets/rendimiento/rendimiento.jpg",
       "topics": [
         {
           "title": "Introducción",
