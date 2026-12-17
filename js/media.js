@@ -109,15 +109,23 @@ const Media = (() => {
   }
   return 'WEBVTT\n\n'+cues.join('\n\n')+'\n';
  };
+ const captions = new Map();
+ window.addEventListener('pagehide',()=>captions.clear());
  async function getTrack(asset, track, signal) {
   const { url } = await resolve({ provider: track.provider || asset.provider, location: track.location });
+  if (asset.directDrive && captions.has(url)) return captions.get(url);
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.text();
+  const text=await response.text();
+  if(asset.directDrive && !signal.aborted && text.includes(' --> ') && text.length<500000){
+   if(captions.size>=16) captions.delete(captions.keys().next().value);
+   captions.set(url,text);
+  }
+  return text;
  }
 
- async function driveDiagnostic(url, mediaCode) {
-  const controller = new AbortController();
+ async function driveDiagnostic(url, mediaCode, controller) {
+  const start=performance.now(); const elapsed=()=>Math.round(performance.now()-start)+" ms";
   const timer = setTimeout(() => controller.abort(), 8500);
   try {
    if (new URL(url).origin !== 'https://www.googleapis.com') return 'Origen inesperado';
@@ -128,9 +136,9 @@ const Media = (() => {
     const err = (await r.json()).error;
     reasons = [...(err?.details || []), ...(err?.errors || [])].map(o=>o.reason).filter(v=>typeof v==='string' && /^[a-z0-9_]{1,70}$/i.test(v));
    } else await r.body?.cancel();
-   return ['HTTP '+r.status, ...new Set(reasons), mime, 'Media '+mediaCode, window.location.origin].filter(Boolean).join(' · ');
+   return ['Prueba HTTP '+r.status,elapsed(),r.status===206?'Rango parcial recibido':r.status===200?'Respuesta completa':'', ...new Set(reasons), mime, 'Media '+mediaCode, window.location.origin].filter(Boolean).join(' · ');
   } catch (e) {
-   return (e.name==='AbortError'?'Tiempo agotado':'Sin respuesta legible (red o CORS)')+' · Media '+mediaCode+' · '+window.location.origin;
+   return (e.name==='AbortError'?'Tiempo agotado':'Sin respuesta legible (red o CORS)')+' · '+elapsed()+' · Media '+mediaCode+' · '+window.location.origin;
   } finally {clearTimeout(timer); controller.abort()}
  }
  // Los subtítulos se entregan como blob para mantener independiente la descarga del video.
@@ -206,12 +214,104 @@ const Media = (() => {
   const btn=make('button',{type:'button',className:'eros-image-zoom',ariaLabel:'Ampliar imagen'});btn.append(img);
   btn.onclick=()=>{if(entry.close)return;const large=make('img',{src:img.currentSrc||url,alt:img.alt});entry.close=overlay(large,'Imagen ampliada',()=>{entry.close=null})};box.append(btn);
  }
+ // El documento de Drive solo se abre por petición expresa si falla la imagen.
+ function drivePicture(box,asset,src,opts,entry){
+  box.classList.remove('embed');
+  const id=driveId(asset.location), key=window.EROS_CONFIG?.driveApiKey?.trim();
+  const sources=[];
+  if(key)sources.push('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media&supportsAllDrives=true&key='+encodeURIComponent(key));
+  sources.push('https://drive.google.com/thumbnail?id='+id+'&sz=w1600');
+  const img=make('img',{alt:asset.alt||opts.title||'Imagen',loading:'lazy',decoding:'async',draggable:false});
+  const button=make('button',{type:'button',className:'eros-image-zoom',ariaLabel:'Ampliar imagen'});
+  button.style.cssText='touch-action:pan-y pinch-zoom;min-height:0;margin:0;padding:0;border:0;background:transparent;line-height:0';
+  img.style.cssText='pointer-events:none;margin:auto;height:auto;width:auto;max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px';
+  button.append(img);box.append(button);
+  button.onclick=()=>{
+   if(entry.dead||entry.close||!img.naturalWidth)return;
+   const large=make('img',{src:img.currentSrc||img.src,alt:img.alt});
+   entry.close=overlay(large,'Imagen ampliada',()=>{entry.close=null});
+  };
+  img.onerror=()=>{
+   if(entry.dead)return;
+   if(sources.length){img.src=sources.shift();return}
+   const open=make('button',{type:'button',className:'eros-expand',textContent:'Ver imagen en Drive'});
+   open.onclick=()=>{if(!entry.dead&&!entry.close)entry.close=overlay(frame(src.url,img.alt),'Imagen',()=>{entry.close=null})};
+   box.replaceChildren(open);
+  };
+  img.src=sources.shift();
+ }
+ // Recuperación exclusiva del reproductor directo. El visor sigue disponible a elección.
+ function supervise(el,entry,url,asset){
+  let timer, attempts=0, position=0, started=false, generation=0, pending=false;
+  function clear(){
+   generation++;clearTimeout(timer);entry.probe?.abort();pending=false;
+  }
+  entry.stop=clear;
+  function reload(){
+   if(entry.dead)return;
+   clear();
+   entry.note.textContent='Cargando video…';
+   el.removeAttribute('crossorigin');
+   el.src=url;el.load();
+   el.play().catch(()=>{if(!entry.dead&&!el.error&&el.paused)entry.note.textContent='Pulsa reproducir para continuar.'});
+  }
+  async function failure(){
+   if(entry.dead||pending)return;
+   clear();pending=true;
+   const id=generation;
+   if(el.currentTime>0)position=el.currentTime;
+   const code=el.error?.code||0;
+   if(attempts<2 && code!==3){
+    const wait=[1500,4500][attempts++];
+    entry.note.textContent='Reintentando en EROS ('+attempts+'/2)…';
+    timer=setTimeout(reload,wait);return;
+   }
+   entry.note.textContent='Comprobando conexión con Drive…';
+   entry.probe=new AbortController();
+   const info=await driveDiagnostic(url,code,entry.probe);
+   if(entry.dead||id!==generation)return;
+   const retry=make('button',{type:'button',className:'secondary',textContent:'Reintentar en EROS'});
+   retry.onclick=()=>{attempts=0;reload()};
+   const drive=make('button',{type:'button',className:'secondary',textContent:'Abrir visor de Drive'});
+   drive.onclick=()=>entry.fallbackDrive(info);
+   entry.note.replaceChildren(info,make('br'),retry,' ',drive);
+  }
+  function watch(){
+   if(entry.dead||pending||el.paused||el.ended)return;
+   clearTimeout(timer);
+   timer=setTimeout(()=>{if(!el.paused&&!el.ended&&el.readyState<3)failure()},18000);
+  }
+  el.addEventListener('play',()=>{
+   if(entry.dead)return;
+   if(!started){started=true;if(!el.querySelector("track")&&!entry.loadingTracks){entry.loadingTracks=true;addTracks(el,asset,entry).finally(()=>entry.loadingTracks=false)}}
+   for(const other of [...active])if(other!==entry&&other.park&&!other.dead)other.park();
+   if(el.readyState<3)watch();
+  });
+  entry.park=()=>{
+   if(!started&&!pending)return;
+   position=el.ended?0:(el.currentTime||position);
+   clear(); attempts=0;el.pause();el.removeAttribute('src');el.load();
+   el.src=url;entry.note.textContent='';
+   started=false;
+  };
+  el.addEventListener('loadedmetadata',()=>{
+   if(position>0&&position<el.duration)el.currentTime=position;
+   position=0;
+  });
+  el.addEventListener('timeupdate',()=>{if(el.currentTime>0&&!el.error&&el.readyState>=1)position=el.currentTime});
+  el.addEventListener('waiting',watch);
+  el.addEventListener('playing',()=>{clear();attempts=0});
+  el.addEventListener('pause',()=>{if(!pending)clearTimeout(timer)});
+  el.addEventListener('error',failure);
+ }
  function timed(tag) {
   return ({ box, asset, url, opts, entry, ref }) => {
    const el = make(tag, { controls: true, preload: asset.directDrive ? 'none' : 'metadata' });
    if (asset.directDrive) el.crossOrigin = 'anonymous';
    if (opts.title) el.setAttribute('aria-label', opts.title);
    if (tag === 'video') { el.playsInline = true; if (entry.posterUrl) el.poster = entry.posterUrl }
+   if(asset.directDrive) supervise(el,entry,url,asset);
+   else {
    let retryAt = 0, retries = 0;
    el.addEventListener('loadedmetadata', () => {
     if (retryAt > 0 && retryAt < el.duration) el.currentTime = retryAt;
@@ -221,11 +321,6 @@ const Media = (() => {
    el.addEventListener('error', async () => {
     if (entry.dead) return;
     if (retries++ >= 1) {
-     if (entry.fallbackDrive) {
-      const info=await driveDiagnostic(url, el.error?.code || 0);
-      if(!entry.dead)entry.fallbackDrive(info);
-      return
-     }
      entry.note.textContent = 'No se pudo reproducir. Revisa el archivo (MP4 H.264/AAC o MP3) y sus permisos.'; return }
     if (asset.directDrive) el.removeAttribute('crossorigin');
     const shouldPlay = !el.paused;
@@ -233,6 +328,7 @@ const Media = (() => {
     try { const fresh = entry.renew ? await entry.renew() : await resolve(ref); if (entry.dead) return; el.src = fresh.url; el.load(); if (shouldPlay) el.play().catch(() => {}) }
     catch (e) { if (entry.fallbackDrive) entry.fallbackDrive(e.message); else entry.note.textContent = e.message }
    });
+   }
    const base = tag === 'video' ? 0.95 : 1; // los videos arrancan a 0.95×
    el.defaultPlaybackRate = el.playbackRate = base;
    const speed = make('select', { ariaLabel: 'Velocidad' });
@@ -268,11 +364,11 @@ const Media = (() => {
      };
      try{entry.close=overlay(el,opts.title||'Pantalla completa',restore,true);if(Number.isFinite(time)&&Math.abs(el.currentTime-time)>0.5)try{el.currentTime=time}catch(_){};if(el.paused)el.play().catch(()=>{})}catch(e){if(placeholder.isConnected)restore();console.warn('Pantalla completa:',e)}
     };
-    el.addEventListener('waiting',()=>{if(!entry.dead)entry.note.textContent='Cargando video…'});
+    el.addEventListener('waiting',()=>{if(!entry.dead&&!entry.note.childElementCount)entry.note.textContent='Cargando video…'});
     el.addEventListener('playing',()=>{entry.note.textContent=''});
     el.addEventListener('canplay',()=>{if(entry.note.textContent==='Cargando video…')entry.note.textContent=''});
    }
-   if (tag === 'video') addTracks(el, asset, entry);
+   if (tag === 'video' && !asset.directDrive) addTracks(el, asset, entry);
    if (asset.directDrive) el.addEventListener('loadedmetadata', () => {
     if (!entry.speedChosen) el.playbackRate = el.defaultPlaybackRate = base;
    });
@@ -356,16 +452,17 @@ const Media = (() => {
      }
      if (entry.dead) return;
      src = { url: drive.url };
-     entry.renew = async () => ({ url: drive.url });
+
      asset = { ...asset, provider: 'https', directDrive: true, tracks: drive.tracks };
      ref = { provider: 'https', location: drive.url };
     } else src = await resolve(ref);
     if (entry.dead) return;
     const box = make('div', { className: `player ${asset.kind}${src.embed ? ' embed' : ''}` });
     if (src.embed) {
-     if (asset.kind === 'video') driveVideo(box, src, opts, entry);
+     if (asset.kind === 'image' && asset.provider === 'drive') drivePicture(box,asset,src,opts,entry);
+     else if (asset.kind === 'video') driveVideo(box, src, opts, entry);
      else box.append(frame(src.url, opts.title || 'Contenido de Drive'));
-     if (['image', 'animation'].includes(asset.kind)) { const expand = make('button', { type: 'button', className: 'eros-expand', textContent: '⛶ Ampliar imagen' }); expand.onclick = () => { if (!entry.close) entry.close = overlay(frame(src.url, opts.title || 'Imagen de Drive'), 'Imagen ampliada', () => { entry.close = null }) }; box.append(expand) }
+     if (asset.kind === 'animation') { const expand = make('button', { type: 'button', className: 'eros-expand', textContent: '⛶ Ampliar imagen' }); expand.onclick = () => { if (!entry.close) entry.close = overlay(frame(src.url, opts.title || 'Imagen de Drive'), 'Imagen ampliada', () => { entry.close = null }) }; box.append(expand) }
     } else {
      (PLAYERS[asset.kind] || PLAYERS.link)({ box, asset, url: src.url, opts, entry, ref });
     }
@@ -401,7 +498,7 @@ const Media = (() => {
  // Detiene y libera todo lo que esté dentro de root.
  function release(root) {
   for (const e of [...active]) if (root.contains(e.host)) {
-   e.dead = true; e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
+   e.dead = true; e.stop?.(); e.observer?.disconnect(); e.trackRequest?.abort(); e.driveObserver?.disconnect(); e.driveCleanup?.(); e.close?.(); active.delete(e);
    if (e.el) { e.el.pause(); e.el.removeAttribute('src'); e.el.load() }
    e.blobs.forEach(URL.revokeObjectURL);
   }
