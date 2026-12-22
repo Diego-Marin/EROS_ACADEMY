@@ -69,8 +69,16 @@
           "slug": "introduccion-al-placer",
           "topics": [],
           "cover": "",
-          "desc": "¿Cómo saber qué le gusta sin quedarte atrapado en la duda de si lo estás haciendo bien?",
+          "desc": "Distingue entre disfrutar y cumplir una expectativa. Practica cómo preguntar sin convertir el encuentro en una evaluación.",
           "layout": "video-list"
+        },
+        {
+          "title": "Anatomía del placer",
+          "slug": "anatomia-del-placer",
+          "cover": "assets/manos.webp",
+          "layout": "video-list",
+          "topics": [],
+          "desc": "Aprende a distinguir vulva, vagina y clítoris y a separar lo que sabes del cuerpo de lo que solo ella puede contarte."
         },
         {
           "title": "Juego previo",
@@ -80,7 +88,7 @@
           ],
           "topics": [],
           "cover": "assets/previo.jpg",
-          "desc": "Desde una invitación hasta un beso, aprende a descubrir si ambos quieren seguir.",
+          "desc": "Desde una invitación hasta un beso, practica cómo expresar ganas, escuchar una preferencia y aceptar un cambio de plan.",
           "layout": "video-list"
         },
         {
@@ -92,14 +100,14 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Elige con tu pareja qué explorar. Las variaciones son opciones y pueden saltarse las que no les interesen.",
+          "desc": "Hablen de comodidad, protección y pausas antes de explorar las variantes que les interesen a ambos.",
           "layout": "video-list"
         },
         {
           "cover": "assets/tecnicas.webp",
           "slug": "tecnicas-del-tacto",
           "title": "Técnicas del tacto",
-          "desc": "Aprende a escuchar una indicación y a reconocer cuándo conviene mantener, cambiar o parar.",
+          "desc": "Compara ritmo, presión y continuidad. Recorre doce formas de entender el tacto y aprende a responder a una indicación.",
           "topics": [],
           "layout": "video-list"
         },
@@ -113,7 +121,7 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Compara opciones según la cercanía, la movilidad y la comodidad de los dos.",
+          "desc": "Elige una postura según el apoyo, la movilidad y la cercanía que buscan. Aprende a cambiarla sin perder la comunicación.",
           "layout": "video-list"
         },
         {
@@ -121,7 +129,7 @@
           "slug": "despues-del-sexo",
           "topics": [],
           "cover": "",
-          "desc": "Conoce qué necesita cada uno al terminar y cómo conversar sobre lo vivido.",
+          "desc": "Descubre cómo pedir compañía o espacio y cómo hablar después sobre lo que les gustaría repetir.",
           "layout": "video-list"
         },
         {
@@ -129,7 +137,7 @@
           "slug": "bonus-placer",
           "topics": [],
           "cover": "",
-          "desc": "Elige por curiosidad. Cada clase es independiente y puedes dejar aquí el recorrido cuando quieras.",
+          "desc": "Explora a tu ritmo temas opcionales sobre autoconocimiento, expectativas, acuerdos y experiencias diversas.",
           "layout": "video-list"
         }
       ],
