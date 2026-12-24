@@ -13,7 +13,8 @@ function go(p) {
  else {page=p;syncRoute();}
 }
 function setAccount(name) {
- $('#account').innerHTML = name ? `<span class="avatar">${esc(name[0].toUpperCase())}</span><span class="pname"><strong>${esc(name)}</strong></span>` : '';
+ $('#account').innerHTML = name ? `<span class="avatar" aria-hidden="true">${esc(name[0].toUpperCase())}</span>` : '';
+ $('#accountName').textContent = name;
  $('#account').hidden = !name;
 }
 function displayName(u) {
@@ -25,7 +26,7 @@ function statusPanel(message,retry=false) {
 }
 function render() {
  const content = $('#content');
- Media.release(content);
+ releaseTopicMedia(content);
  studyView = null;
  if (academyState !== 'ready') {
   content.innerHTML = academyState === 'error' ? statusPanel(academyError,true) : statusPanel('Cargando academia…');
@@ -50,7 +51,7 @@ function render() {
  } else if (view) {
   studyView = view;
   content.innerHTML = studyHtml(view);
-  if (view.entry) paintLesson(view.entry);
+  if (view.topic?.entries.length) paintTopicLessons(view);
  } else {
   content.innerHTML = homeHtml();
  }

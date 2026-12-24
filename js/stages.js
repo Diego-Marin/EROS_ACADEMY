@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=472',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=473',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -96,8 +96,9 @@ function courseCover(stage) {
  const st = stageStats(stage.id);
  const topics = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).length + inStage(stage.id).filter(c=>!courseTopic(c)).length;
  return `<article>
- <a class="home-feature course-cover" href="#s${esc(stage.id)}" data-palette="${esc(stage.id)}" aria-label="Ver temario de ${esc(stage.title)}">
+ <a class="home-feature course-cover" href="#s${esc(stage.id)}" data-palette="${esc(stage.id)}" aria-label="Curso ${stage.number}. Ver temario de ${esc(stage.title)}">
  <div class="feature-copy">
+  <p class="course-number">Curso ${stage.number}</p>
   <h2>${esc(stage.title)}</h2>
   <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t?`${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% completado`:''}</p>
   <span class="primary feature-action" aria-hidden="true">Ver temario</span>
