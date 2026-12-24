@@ -5,7 +5,7 @@ const pendingDone = new Set();
 const playIcon = () => svgIcon('M9 5l11 7-11 7z', 19);
 const checkIcon = () => svgIcon('M5 12l4 4L19 6', 18);
 const backIcon = () => svgIcon('M19 12H5m6-6-6 6 6 6', 18);
-const topicsIcon = () => svgIcon('M4 6h16M4 12h16M4 18h16', 19);
+let openLesson = null;
 
 async function allRows(query) {
  const rows = [];
@@ -94,7 +94,6 @@ function resolveEntry(c, route) {
  if (route.l) return aliases.get(route.v ? route.l + '/' + route.v : route.l);
  return nextEntry(entries);
 }
-function openCourse(id) { location.hash = '#curso/' + id; }
 function nextEntry(entries) {
  return entries.find(e=>e.asset&&!entryDone(e)) || entries.find(e=>e.asset) || entries[0];
 }
@@ -168,7 +167,7 @@ async function loadEntry(entry) {
  } catch (error) {
   if (detail.get(id) === request) detail.set(id,{error:error.message});
  }
- if (detail.has(id) && studyView?.entry?.lesson.id === id) paintMaterial(studyView,false);
+ if (openLesson?.entry.lesson.id === id) paintLesson();
 }
 function mountSlots(root,assets,entry) {
  root.querySelectorAll('.vhost[data-asset]').forEach(host => {
@@ -177,103 +176,130 @@ function mountSlots(root,assets,entry) {
  });
 }
 
+function studyTopic(topic) {
+ const children = topic.children.filter(t=>!hiddenTopic(t)).map(studyTopic);
+ const entries = topicCourses(topic).flatMap(courseEntries);
+ return {...topic,entries,children,allEntries:[...entries,...children.flatMap(t=>t.allEntries)]};
+}
+function studyPage(stage,c,topic,entry) {
+ const groups = stage
+  ? (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).map(studyTopic)
+  : [];
+ const extras = stage ? stageCourses(stage.id).filter(item=>!courseTopic(item)) : c ? [c] : [];
+ for (const extra of extras) {
+  const entries = courseEntries(extra);
+  groups.push({slug:extra.id,title:extra.title,desc:extra.description,entries,allEntries:entries,children:[]});
+ }
+ const entries = groups.flatMap(t=>t.allEntries);
+ return {
+  stage,c,topic,entry,groups,entries,
+  byKey:new Map(entries.map(item=>[entryKey(item),item])),
+  baseHash:stage ? '#s'+stage.id : '#curso/'+c.id
+ };
+}
 function getStudyPage() {
  if (catalogState !== 'ready') return null;
  const route = getRoute();
  if (route) {
   const c = courses.find(c => c.id === route.c && visibleCourse(c));
   if (!c) return {missing:true};
-  return {stage:stageOf(courseStageId(c)), topic:courseTopic(c), c, entry:resolveEntry(c,route)};
+  const entry = route.l ? resolveEntry(c,route) : null;
+  return {...studyPage(stageOf(courseStageId(c)),c,courseTopic(c),entry), missingLesson:!!route.l&&!entry};
  }
  const r = topicRoute(page);
- if (r) {
-  if (hiddenTopic(r.topic)) return {missing:true};
-  const entry = nextEntry(descendantCourses(r.topic).flatMap(courseEntries));
-  const c = entry && courses.find(x=>x.id===entry.lesson.course_id);
-  return {stage:stageOf(r.id),topic:r.topic,c,entry,topicPage:true};
- }
+ if (r) return hiddenTopic(r.topic) ? {missing:true} : studyPage(stageOf(r.id),null,r.topic,null);
  const stage = page.startsWith('s') ? stageOf(page.slice(1)) : null;
- if (!stage) return null;
- const entry = resumeEntry(stageCourses(stage.id).flatMap(courseEntries));
- const c = entry && courses.find(x=>x.id===entry.lesson.course_id);
- return {stage,topic:c&&courseTopic(c),c,entry};
+ return stage ? studyPage(stage,null,null,null) : null;
 }
-
+function lessonId(entry) {return 'lesson-'+entryKey(entry);}
+function lessonPanelId(entry) {return lessonId(entry)+'-panel';}
 function lessonStatus(entry) {
- return entryDone(entry) ? 'Completada' : entry.asset ? 'Video' : 'Lectura';
+ const kind = entry.asset ? 'Lección '+entry.number : 'Lectura';
+ return entryDone(entry) ? kind+' · Completada' : kind;
 }
-function lessonLink(entry, current) {
- const active = current && entryKey(entry) === entryKey(current);
- return `<a class="playlist-item${active?' is-current':''}" href="${esc(entryHref(entry))}"${active?' aria-current="true"':''}>
- <span class="playlist-state" data-entry-state="${esc(entryKey(entry))}">${entryDone(entry)?checkIcon():entry.asset?playIcon():svgIcon('M5 3h14v18H5z M8 8h8m-8 4h8',18)}</span>
- <span><strong>${esc(entry.title)}</strong><small data-entry-label="${esc(entryKey(entry))}">${entry.number?'Lección '+entry.number+' · ':''}${lessonStatus(entry)}</small></span></a>`;
+function lessonIcon(entry) {
+ if (entryDone(entry)) return checkIcon();
+ return entry.asset ? playIcon() : svgIcon('M5 3h14v18H5z M8 8h8m-8 4h8',18);
 }
-function roadmapGroup(label, entries, current, id, desc) {
- const n = entryStats(entries);
- const active = entries.some(entry=>current&&entryKey(entry)===entryKey(current));
- return `<details class="playlist-theme${active?' is-current':''}"${active?' open':''}>
- <summary><span><strong>${esc(label)}</strong><small data-topic-count="${esc(id)}">${n.t ? progressText(n) : entries.length ? 'Lecturas' : 'Próximamente'}</small></span><span class="theme-toggle" aria-hidden="true"></span></summary>
- <div class="playlist-entries">${desc?`<p>${esc(desc)}</p>`:''}${entries.map(e=>lessonLink(e,current)).join('')}${entries.length?'':'<p>Contenido pendiente de publicar.</p>'}</div></details>`;
+function lessonRow(entry) {
+ const done = entryDone(entry);
+ return `<article class="lesson-card${done?' is-complete':''}" id="${esc(lessonId(entry))}" data-lesson-card="${esc(entryKey(entry))}">
+ <h3><button class="lesson-toggle" type="button" data-lesson="${esc(entryKey(entry))}" aria-expanded="false" aria-controls="${esc(lessonPanelId(entry))}">
+ <span class="lesson-icon">${lessonIcon(entry)}</span><span class="lesson-heading"><strong>${esc(entry.title)}</strong><small>${lessonStatus(entry)}</small></span><span class="study-chevron" aria-hidden="true"></span>
+ </button></h3><div class="lesson-panel" id="${esc(lessonPanelId(entry))}" hidden></div></article>`;
+}
+function topicSummary(entries) {
+ const {t,d} = entryStats(entries);
+ if (!t) return entries.length ? 'Lecturas' : 'Próximamente';
+ const count = t+' '+(t===1?'lección':'lecciones');
+ return d ? d+' de '+count+' completada'+(t===1?'':'s') : count;
+}
+function topicGroup(group) {
+ const {slug,title,desc,topics,children,entries,allEntries} = group;
+ return `<details class="study-topic" data-study-topic="${esc(slug)}">
+ <summary><span class="topic-heading"><strong>${esc(title)}</strong><small data-topic-count>${topicSummary(allEntries)}</small></span><span class="study-chevron" aria-hidden="true"></span></summary>
+ <div class="topic-panel">
+ ${desc?`<p class="topic-description">${esc(desc)}</p>`:''}
+ ${topics?.length?`<ul class="topic-outline">${topics.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`:''}
+ ${entries.map(lessonRow).join('')}${children.map(topicGroup).join('')}
+ ${allEntries.length||children.length?'':'<p class="topic-description">Las lecciones aparecerán cuando se publique este tema.</p>'}
+ </div></details>`;
 }
 function roadmapProgress(stats) {
  return progressMarkup(stats,'roadmap-progress') + (stats.topics
   ? `<p class="roadmap-topic-count">${stats.topicsDone} de ${stats.topics} ${stats.topics===1?'tema completado':'temas completados'}</p>`
   : '');
 }
-function roadmap(view) {
- const {stage,c,entry} = view;
- const plan = stage ? (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)) : [];
- const extra = stage ? stageCourses(stage.id).filter(x=>!courseTopic(x)) : c ? [c] : [];
- const n = stage ? stageStats(stage.id) : entryStats(extra.flatMap(courseEntries));
- return `<section class="study-roadmap" id="temario" aria-labelledby="roadmapTitle">
- <div class="roadmap-head"><h2 id="roadmapTitle" tabindex="-1">Temario</h2><div id="roadmapProgress">${roadmapProgress(n)}</div></div>
- <div class="playlist">${plan.map(t=>roadmapGroup(t.title,descendantCourses(t).flatMap(courseEntries),entry,t.slug,t.desc)).join('')}
- ${extra.map(x=>roadmapGroup(x.title,courseEntries(x),entry,x.id,x.description)).join('')}</div></section>`;
-}
-function actionLabel(entry) {return entryDone(entry) ? 'Completada' : entry.asset ? 'Marcar como completada' : 'Marcar lectura como completada';}
-function entryActions(view) {
- const {entry,stage,c} = view;
- const entries = (stage ? stageCourses(stage.id) : [c]).flatMap(courseEntries);
- const index = entries.indexOf(entry);
- const next = entries.slice(index+1).find(e=>e.asset && e.source!==entry.source);
- const done = entryDone(entry);
- return `<div class="watch-actions">
- <button class="primary watch-complete${done?' completed':''}" data-done aria-pressed="${done}"${pendingDone.has(user?.id+':'+entryKey(entry))?' disabled':''}>${done?checkIcon():''}${esc(actionLabel(entry))}</button>
- ${next?`<a class="watch-next secondary" href="${esc(entryHref(next))}">Siguiente lección</a>`:''}
- </div><p id="watchStatus" class="watch-status" role="status"></p>`;
+function courseProgress(view) {
+ return view.stage ? stageStats(view.stage.id) : entryStats(view.entries);
 }
 function studyHtml(view) {
- if (view.missing) return '<div class="empty">Esta lección ya no está disponible. <button class="secondary" data-page="Cursos">Volver a cursos</button></div>';
- const {stage,topic,c,entry} = view;
- const topicTitle = topic?.title || c?.title;
- const title = stage?.title || c?.title || topicTitle || 'Curso';
- const lessonTitle = view.topicPage ? topicTitle : c && topicTitle;
- const parts = [lessonTitle,entry?.asset?'Lección '+entry.number:entry?'Lectura':null].filter(Boolean);
- return `<section class="watch-view">
- <div class="watch-back"><button class="text-button" data-page="Cursos">${backIcon()} Cursos</button><a class="text-button watch-jump" href="#temario" data-roadmap>${topicsIcon()} Temario</a></div>
- <header class="watch-heading"><h1>${esc(title)}</h1>${!entry&&stage?.desc?`<p>${esc(stage.desc)}</p>`:''}</header>
- <div class="watch-layout">
- <article class="watch-main">
- ${entry?`<div class="watch-title">${parts.length?`<p class="watch-meta">${parts.map(esc).join(' <span aria-hidden="true">/</span> ')}</p>`:''}<h2 tabindex="-1" id="watchTitle">${esc(entry.title)}</h2></div>
- ${entry.asset?'<div id="watchPlayer" class="watch-player" aria-label="Reproductor de la lección"><div class="video-placeholder" role="status">Cargando video…</div></div>':''}
- ${entryActions(view)}<div id="studyMaterial" class="study-material"></div>`
- :`<div class="course-empty"><h2>${esc(view.topicPage?topicTitle:'Próximas lecciones')}</h2><p>${esc(view.topicPage&&topic?.desc?topic.desc:'Los videos aparecerán aquí cuando se publique el contenido del curso.')}</p>${view.topicPage&&topic?.topics?.length?`<ul>${topic.topics.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`}
- </article>${roadmap(view)}</div></section>`;
+ if (view.missing) return '<div class="empty">Este curso ya no está disponible. <button class="secondary" data-page="Cursos">Volver a cursos</button></div>';
+ const {stage,c,groups} = view;
+ const title = stage?.title || c?.title || 'Curso';
+ const desc = stage?.desc || c?.description;
+ return `<div class="study-view">
+ <div class="study-back"><a class="text-button" href="#Cursos">${backIcon()} Cursos</a></div>
+ <header class="home-feature course-hero" data-palette="${esc(stage?.id || '')}">
+  <div class="feature-copy"><h1 id="courseTitle" tabindex="-1">${esc(title)}</h1>${desc?`<p class="feature-topic">${esc(desc)}</p>`:''}
+  <div id="courseProgress">${roadmapProgress(courseProgress(view))}</div></div>
+ </header>
+ ${view.missingLesson?'<p class="route-message" role="status">La lección solicitada ya no está disponible.</p>':''}
+ <section class="study-syllabus" aria-labelledby="syllabusTitle">
+ <div class="syllabus-heading"><h2 id="syllabusTitle">Temario</h2><span>${groups.length} ${groups.length===1?'tema':'temas'}</span></div>
+ <p id="studyAnnouncement" role="status" class="visually-hidden"></p>
+ ${groups.map(topicGroup).join('')||'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
+ </section></div>`;
 }
 
-function paintMaterial(view,load=true) {
- if (!view?.entry || !$('#studyMaterial')) return;
- const {entry,c} = view;
- const root = $('#studyMaterial');
+function pendingKey(entry) {return user?.id+':'+entryKey(progressEntries(entry)[0]);}
+function actionLabel(entry) {return entryDone(entry) ? 'Desmarcar como completada' : 'Marcar como completada';}
+function doneButton(entry) {
+ const done = entryDone(entry);
+ return `<button class="primary lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${done?checkIcon():''}${actionLabel(entry)}</button>`;
+}
+function lessonBody(view,entry) {
+ const next = view.entries.slice(view.entries.indexOf(entry)+1).find(e=>e.asset&&e.source!==entry.source);
+ return `${entry.asset?'<div class="lesson-player" aria-label="Reproductor de la lección"><div class="video-placeholder" role="status">Cargando video…</div></div>':''}
+ <div class="lesson-material"></div>
+ <footer class="lesson-footer">
+ <div class="lesson-actions">${doneButton(entry)}
+ ${next?`<button class="secondary lesson-next" type="button" data-next-lesson="${esc(entryKey(next))}"><span>Siguiente lección <small>${esc(next.title)}</small></span><span class="study-chevron" aria-hidden="true"></span></button>`:''}
+ </div><p class="lesson-feedback" role="status"></p></footer>`;
+}
+function paintLesson() {
+ if (!openLesson) return;
+ const {entry,panel} = openLesson;
+ const root = panel.querySelector('.lesson-material');
+ const player = panel.querySelector('.lesson-player');
  const d = detail.get(entry.lesson.id);
- const player = $('#watchPlayer');
  if (!d || d.loading) {
   root.innerHTML = '<p role="status">Cargando material de la lección…</p>';
-  if (!d && load) loadEntry(entry);
+  if (!d) loadEntry(entry);
   return;
  }
  if (d.error) {
-  root.innerHTML = `<p role="alert">${esc(d.error)}</p><button class="secondary" data-retry>Reintentar</button>`;
+  root.innerHTML = `<p role="alert">${esc(d.error)}</p><button type="button" class="secondary" data-retry>Reintentar</button>`;
   if (player) player.innerHTML = '<div class="video-placeholder">No se pudo preparar el video.</div>';
   return;
  }
@@ -285,41 +311,84 @@ function paintMaterial(view,load=true) {
    player.innerHTML = '<div class="video-placeholder" role="status">El recurso de este video no está disponible.</div>';
   }
  }
- const blocks = Catalog.context(d.blocks, entry, courseEntries(c).filter(x=>x.lesson.id===entry.lesson.id));
+ const c = courses.find(item=>item.id===entry.lesson.course_id);
+ const blocks = Catalog.context(d.blocks,entry,courseEntries(c).filter(item=>item.lesson.id===entry.lesson.id));
  const material = blocks.map(b=>blockHtml(b,d.assets,!!entry.asset)).join('');
- const subtitle = entry.lesson.subtitle;
- root.innerHTML = material || subtitle
-  ? `${subtitle?`<p class="watch-summary">${esc(subtitle)}</p>`:''}${material?`<h2>${entry.asset?'Material de la lección':'Lectura'}</h2>${material}`:''}`
-  : '';
+ const subtitle = entry.lesson.subtitle?.trim();
+ root.innerHTML = (subtitle?`<p class="lesson-intro">${esc(subtitle)}</p>`:'') + material;
  mountSlots(root,d.assets,entry);
 }
-
-function refreshVideoProgress(view) {
- const area = view.stage?.id;
- const c = view.c;
- $('#roadmapProgress').innerHTML = roadmapProgress(area ? stageStats(area) : entryStats(courseEntries(c)));
- const active = area ? 's'+area : page;
- $('#navigation').innerHTML = navHtml(active);
- const statsByTopic = new Map(area ? (STUDY_PLAN[area] || []).map(t=>[t.slug,topicStats(t)]) : []);
- for (const course of area ? stageCourses(area) : [c]) statsByTopic.set(course.id,entryStats(courseEntries(course)));
- for (const count of document.querySelectorAll('[data-topic-count]')) {
-  const st = statsByTopic.get(count.dataset.topicCount);
-  if (st?.t) count.textContent = progressText(st);
+function replaceStudyHash(hash,view) {
+ if (location.hash !== hash) history.replaceState(history.state,'',hash);
+ if (view.stage) page = 's'+view.stage.id;
+}
+function closeLesson() {
+ if (!openLesson) return;
+ const {card,panel,toggle} = openLesson;
+ openLesson = null;
+ Media.release(panel);
+ panel.replaceChildren();
+ panel.hidden = true;
+ card.classList.remove('is-open');
+ toggle.setAttribute('aria-expanded','false');
+}
+function showLesson(view,entry,{sync=true,focus=true}={}) {
+ const card = document.getElementById(lessonId(entry));
+ if (!card) return;
+ closeLesson();
+ for(let parent=card.parentElement;parent;parent=parent.parentElement) {
+  if(parent.matches('[data-study-topic]')) parent.open = true;
  }
- const entries = (area ? stageCourses(area) : [c]).flatMap(courseEntries);
- for (const entry of entries) {
-  const key = CSS.escape(entryKey(entry));
-  const icon = document.querySelector(`[data-entry-state="${key}"]`);
-  const label = document.querySelector(`[data-entry-label="${key}"]`);
-  if (icon && entry.asset) icon.innerHTML = entryDone(entry) ? checkIcon() : playIcon();
-  if (label) label.textContent = (entry.number?'Lección '+entry.number+' · ':'') + lessonStatus(entry);
+ const panel = document.getElementById(lessonPanelId(entry));
+ const toggle = card.querySelector('[data-lesson]');
+ openLesson = {entry,card,panel,toggle};
+ panel.innerHTML = lessonBody(view,entry);
+ panel.hidden = false;
+ card.classList.add('is-open');
+ toggle.setAttribute('aria-expanded','true');
+ if (sync) replaceStudyHash(entryHref(entry),view);
+ rememberEntry(entry);
+ paintLesson();
+ if (focus) {
+  toggle.focus({preventScroll:true});
+  toggle.scrollIntoView({block:'start'});
  }
- const done = entryDone(view.entry);
- const button = $('[data-done]');
- button.classList.toggle('completed',done);
- button.setAttribute('aria-pressed',String(done));
- button.innerHTML = (done?checkIcon():'') + esc(actionLabel(view.entry));
- button.disabled = pendingDone.has(user?.id+':'+entryKey(view.entry));
+}
+function initStudyPage(view) {
+ if (view.missing) return;
+ if (view.entry) {
+  showLesson(view,view.entry,{sync:false});
+ } else if (view.topic) {
+  const match = Array.from(document.querySelectorAll('[data-study-topic]')).find(el=>el.dataset.studyTopic===view.topic.slug);
+  for(let parent=match;parent;parent=parent.parentElement) {
+   if(parent.matches('[data-study-topic]')) parent.open = true;
+  }
+ }
+}
+function refreshStudyProgress(view) {
+ $('#courseProgress').innerHTML = roadmapProgress(courseProgress(view));
+ $('#navigation').innerHTML = navHtml(view.stage ? 's'+view.stage.id : page);
+ function updateTopic(group) {
+  const summary = document.querySelector(`[data-study-topic="${CSS.escape(group.slug)}"] > summary [data-topic-count]`);
+  if(summary) summary.textContent = topicSummary(group.allEntries);
+  group.children.forEach(updateTopic);
+ }
+ view.groups.forEach(updateTopic);
+ for (const entry of view.entries) {
+  const card = document.getElementById(lessonId(entry));
+  if (!card) continue;
+  card.classList.toggle('is-complete',entryDone(entry));
+  card.querySelector('.lesson-icon').innerHTML = lessonIcon(entry);
+  card.querySelector('.lesson-heading small').textContent = lessonStatus(entry);
+ }
+ if (openLesson) {
+  const entry = openLesson.entry;
+  const button = openLesson.panel.querySelector('[data-done]');
+  const done = entryDone(entry);
+  button.classList.toggle('completed',done);
+  button.innerHTML = (done?checkIcon():'') + actionLabel(entry);
+  button.disabled = pendingDone.has(pendingKey(entry));
+ }
 }
 
 async function writeEntryDone(entry,done,uid) {
@@ -344,33 +413,43 @@ async function writeEntryDone(entry,done,uid) {
  throw Error('El avance cambió en otra sesión. Intenta nuevamente.');
 }
 
-async function saveEntry(view) {
- if (!view?.entry || !user) return;
- const entry = view.entry, uid = user.id, key = entryKey(entry), token = uid+':'+key;
+async function saveEntry() {
+ if (!openLesson || !user) return;
+ const active = openLesson;
+ const {entry,panel,toggle} = active;
+ const uid = user.id, token = pendingKey(entry);
  if (pendingDone.has(token)) return;
  const done = !entryDone(entry);
  pendingDone.add(token);
- $('[data-done]').disabled = true;
- $('#watchStatus').textContent = '';
- let message = '';
+ panel.querySelector('[data-done]').disabled = true;
+ panel.querySelector('.lesson-feedback').textContent = '';
+ let message, saved = false;
  try {
   const group = progressEntries(entry);
   const target = group.find(e=>typeof lprog[e.lesson.id]?.positions?.erosVideos?.[e.asset?.id]==='boolean') || group[0];
   const row = await writeEntryDone(target,done,uid);
   if (user?.id === uid) lprog[target.lesson.id] = row;
-  message = done ? 'Avance guardado.' : 'Quitaste la marca de completada.';
- } catch (error) { message = 'No se guardó el avance. ' + error.message; }
+  saved = true;
+  message = done ? 'Lección completada. Avance guardado.' : 'Quitaste la marca de completada.';
+ } catch (error) { message = 'No se guardó el avance. '+error.message; }
  finally {pendingDone.delete(token);}
  if (user?.id !== uid) return;
- const current = studyView;
- if (!current?.entry) {render();return;}
- if (entryKey(current.entry) === key) {
-  refreshVideoProgress(current);
-  $('#watchStatus').textContent = message;
- } else refreshVideoProgress(current);
+ if (!studyView || studyView.missing) {
+  if (saved && page==='Cursos' && !getRoute()) render();
+  return;
+ }
+ refreshStudyProgress(studyView);
+ if (openLesson !== active) return;
+ if (saved && done) {
+  closeLesson();
+  replaceStudyHash(studyView.baseHash,studyView);
+  $('#studyAnnouncement').textContent = message;
+  toggle.focus({preventScroll:true});
+  toggle.scrollIntoView({block:'nearest'});
+ } else panel.querySelector('.lesson-feedback').textContent = message;
 }
 
-function syncRoute(focusLesson=false) {
+function syncRoute(focusHeading=false) {
  const p = location.hash.slice(1);
  if (p==='Inicio'||p==='Camino'||!p) {
   history.replaceState(null,'',location.pathname+location.search+'#Cursos');
@@ -378,26 +457,35 @@ function syncRoute(focusLesson=false) {
  } else if (!getRoute() && academyState==='ready') {
   page=isPage(p)||['Biblioteca','Articulos','Videos'].includes(p)?p:'Cursos';
  }
- render();
  scrollTo(0,0);
- if (focusLesson === true) $('#watchTitle')?.focus({preventScroll:true});
+ render();
+ if (focusHeading && !openLesson) $('#courseTitle')?.focus({preventScroll:true});
 }
 addEventListener('hashchange',()=>syncRoute(true));
 document.addEventListener('click',e=>{
  const button = e.target.closest('button');
- if (button?.dataset.course) openCourse(button.dataset.course);
- if (button?.hasAttribute('data-retry')) {
-  const view = studyView;
-  if (view?.entry) {
-   detail.delete(view.entry.lesson.id);
-   paintMaterial(view);
-  }
+ if (!button || !studyView || studyView.missing) return;
+ if (button.dataset.lesson) {
+  const entry = studyView.byKey.get(button.dataset.lesson);
+  if (!entry) return;
+  if (entry === openLesson?.entry) {
+   closeLesson();
+   replaceStudyHash(studyView.baseHash,studyView);
+  } else showLesson(studyView,entry);
  }
- if (button?.hasAttribute('data-done')) saveEntry(studyView);
- const jump = e.target.closest('[data-roadmap]');
- if (jump) {
-  e.preventDefault();
-  $('#roadmapTitle')?.focus({preventScroll:true});
-  $('#temario')?.scrollIntoView({block:'start'});
+ if (button.dataset.nextLesson) {
+  const entry = studyView.byKey.get(button.dataset.nextLesson);
+  if (entry) showLesson(studyView,entry);
  }
+ if (button.hasAttribute('data-retry') && openLesson) {
+  detail.delete(openLesson.entry.lesson.id);
+  paintLesson();
+ }
+ if (button.hasAttribute('data-done')) saveEntry();
 });
+document.addEventListener('toggle',e=>{
+ const topic = e.target;
+ if (!topic.matches?.('[data-study-topic]') || topic.open || !openLesson || !topic.contains(openLesson.card)) return;
+ closeLesson();
+ replaceStudyHash(studyView.baseHash,studyView);
+},true);

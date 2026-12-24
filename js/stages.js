@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=470',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=471',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -92,14 +92,15 @@ function navHtml(active) {
  }).join('')}</div>`;
 }
 
-function courseCard(stage) {
+function courseCover(stage) {
  const st = stageStats(stage.id);
- return `<button class="academy-card" type="button" data-page="s${esc(stage.id)}" data-palette="${esc(stage.id)}">
- <span class="academy-card-art" aria-hidden="true"><span class="academy-icon">${svgIcon(stage.icon,26)}</span></span>
- <span class="academy-card-copy"><strong>${esc(stage.title)}</strong><span class="academy-card-description">${esc(stage.desc)}</span>
- <span class="academy-card-details">${st.t?`${st.topics} ${st.topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}</span>
- ${st.t?`<span class="academy-card-track" aria-hidden="true"><span style="width:${percent(st)}%"></span></span><span class="academy-card-progress">${progressText(st)} completada${st.t===1?'':'s'}</span>`:''}</span>
- </button>`;
+ const topics = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).length + inStage(stage.id).filter(c=>!courseTopic(c)).length;
+ return `<article class="home-feature course-cover" data-palette="${esc(stage.id)}">
+ <div class="feature-copy">
+  <h3>${esc(stage.title)}</h3>
+  <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t?`${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% completado`:''}</p>
+  <a class="primary feature-action" href="#s${esc(stage.id)}" aria-label="Ver temario de ${esc(stage.title)}">Ver temario</a>
+ </div></article>`;
 }
 function homeHtml() {
  const categories = [...new Set(['Seducción','Tecnología',...STAGES.map(stageCategory)])];
@@ -123,6 +124,6 @@ function homeHtml() {
  <div class="course-filters" role="group" aria-label="Categorías de cursos">
  ${categories.map(label=>`<button type="button" data-course-category="${esc(label)}" aria-pressed="${label===courseCategory}">${esc(label)}</button>`).join('')}
  </div></div>
- ${stages.length?`<div class="academy-grid">${stages.map(courseCard).join('')}</div>`:'<p class="empty">Todavía no hay cursos en esta categoría.</p>'}</div>`;
+ ${stages.length?`<div class="course-covers">${stages.map(courseCover).join('')}</div>`:'<p class="empty">Todavía no hay cursos en esta categoría.</p>'}</div>`;
 }
 loadAcademy();
