@@ -21,6 +21,14 @@ const Media = (() => {
  const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
  const link = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener noreferrer' });
  const frame = (url, title) => { const f = make('iframe', { src: url, title, allow: 'autoplay; fullscreen; encrypted-media', allowFullscreen: true }); f.referrerPolicy = 'no-referrer'; return f };
+ function cinemaButton() {
+  const button = make('button',{
+   type:'button',className:'eros-expand eros-cinema-button',
+   ariaLabel:'Pantalla completa',title:'Pantalla completa'
+  });
+  button.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg>';
+  return button;
+ }
  // Drive mantiene el mismo iframe y un tamaño interno estable en ambas vistas.
  function driveVideo(box,src,opts,entry){
   const wrap=make('div',{className:'eros-drive-frame eros-drive-caption-band'});
@@ -51,7 +59,7 @@ const Media = (() => {
   };
   requestAnimationFrame(measure);
 
-  const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Pantalla completa'});
+  const cinema=cinemaButton();
   const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
   cinema.onclick=()=>{
    if(entry.close||entry.dead)return;
@@ -334,7 +342,9 @@ const Media = (() => {
    const speed = make('select', { ariaLabel: 'Velocidad' });
    [0.75, 0.87, 0.9, 0.95, 1, 1.25, 1.5, 2].forEach(v => speed.add(new Option((v < 1 ? v.toFixed(2) : v) + '×', v, v === base, v === base)));
    speed.onchange = () => { entry.speedChosen=true; el.playbackRate = el.defaultPlaybackRate = +speed.value };
-   const bar = make('div', { className: 'pbar' }); bar.append('Velocidad ', speed);
+   const speedControl = make('label', { className: 'pbar-speed' });
+   speedControl.append('Velocidad', speed);
+   const bar = make('div', { className: 'pbar' }); bar.append(speedControl);
    // Controles nativos: el navegador gestiona la pantalla completa y la orientación.
    if (asset.directDrive) {
     const surface = make('div', { className: 'eros-drive-direct-frame' });
@@ -343,7 +353,7 @@ const Media = (() => {
    } else box.append(el, bar);
    entry.el = el;
    if(tag==='video') {
-    const cinema=make('button',{type:'button',className:'eros-expand eros-cinema-button',textContent:'⛶ Pantalla completa'});
+    const cinema=cinemaButton();
     bar.append(cinema);
     cinema.onclick=()=>{
      if(entry.close||entry.dead)return;

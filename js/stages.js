@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=473',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=476',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -63,15 +63,8 @@ function stageStats(id) {
  return {...entryStats(stageCourses(id).flatMap(courseEntries)), topics:byTopic.length, topicsDone:byTopic.filter(st=>st.d===st.t).length};
 }
 function percent(st) {return st.t && st.d===st.t ? 100 : Math.min(99,Math.round(st.p));}
-function progressText(st) {
- return st.t ? st.d+' de '+st.t+' '+(st.t===1?'lección':'lecciones') : 'Próximamente';
-}
-function progressMarkup(st,cls='') {
- const n=percent(st),done=st.t>0&&st.d===st.t;
- return `<div class="study-progress ${cls}${done?' is-complete':''}">
- <div class="study-progress-head"><span>${progressText(st)}${st.t?' completada'+(st.t===1?'':'s'):''}</span>${st.t?`<strong>${n}%</strong>`:''}</div>
- ${st.t?`<div class="study-track" role="progressbar" aria-label="Lecciones completadas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${n}%"></span></div>`:''}</div>`;
-}
+const videoIcon = () => svgIcon('M3 5h18v14H3z M10 9l5 3-5 3z',16);
+const lessonIcon = () => svgIcon('M5 3h13v18H5z M8 8h7 M8 12h7 M8 16h4',16);
 function sectionNav(active) {
  const sections = [
   ['Cursos','Cursos','M3 5h7v14H3z M14 5h7v14h-7z'],
@@ -101,7 +94,7 @@ function courseCover(stage) {
   <p class="course-number">Curso ${stage.number}</p>
   <h2>${esc(stage.title)}</h2>
   <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t?`${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% completado`:''}</p>
-  <span class="primary feature-action" aria-hidden="true">Ver temario</span>
+  <span class="feature-action" aria-hidden="true">${lessonIcon()} <span>Ver temario</span></span>
  </div></a></article>`;
 }
 function homeHtml() {

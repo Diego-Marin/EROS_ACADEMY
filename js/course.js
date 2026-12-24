@@ -225,50 +225,54 @@ function getStudyPage() {
  return {stage,groups:[...groups,...extra]};
 }
 
+function studyMeta(stats) {
+ const complete = stats.t>0 && stats.d===stats.t;
+ const videoLabel = stats.t===1 ? 'video' : 'videos';
+ const lessonLabel = stats.t===1 ? 'lección completada' : 'lecciones completadas';
+ return `<span>${videoIcon()} ${stats.t} ${videoLabel}</span>
+ <span${complete?' class="metric-complete"':''}>${lessonIcon()} ${stats.d}/${stats.t} ${lessonLabel}</span>`;
+}
 function topicCard(topic) {
  const stats = entryStats(topic.allEntries);
- const complete = stats.t && stats.d===stats.t;
- const label = stats.t ? stats.t+' '+(stats.t===1?'lección':'lecciones')
-  : topic.allEntries.length ? 'Lecturas' : 'Próximamente';
+ const complete = stats.t>0 && stats.d===stats.t;
+ const readings = topic.allEntries.length;
  return `<li><a class="topic-cover${complete?' is-complete':''}" href="${esc(topic.href)}">
  <h3>${esc(topic.title)}</h3>
- <div class="topic-cover-meta"><span>${esc(label)}</span>${complete?`<span>${checkIcon()} Completado</span>`:stats.d?`<span>${stats.d} de ${stats.t} completadas</span>`:''}</div>
- ${stats.d?`<span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span>`:''}
+ <div class="topic-cover-meta">${stats.t ? studyMeta(stats) : readings
+  ? `<span>${lessonIcon()} ${readings} ${readings===1?'lectura':'lecturas'}</span>`
+  : '<span>Próximamente</span>'}</div>
+ ${stats.t?`<div class="topic-cover-progress"><span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span><b>${percent(stats)}%</b></div>`:''}
  </a></li>`;
 }
 function topicList(groups) {
  return `<ul class="topic-grid">${groups.map(topicCard).join('')}</ul>`;
 }
-function roadmapProgress(stats) {
- return progressMarkup(stats,'roadmap-progress') + (stats.topics
-  ? `<p class="roadmap-topic-count">${stats.topicsDone} de ${stats.topics} ${stats.topics===1?'tema completado':'temas completados'}</p>`
-  : '');
-}
-function backLink(href,label) {
- return `<div class="study-back"><a class="text-button" href="${esc(href)}">${backIcon()} ${esc(label)}</a></div>`;
+function studyTrail(href,label,current,heading=false) {
+ return `<div class="study-back">
+ <a class="text-button" href="${esc(href)}">${backIcon()} ${esc(label)}</a>
+ <span class="trail-separator" aria-hidden="true">/</span>
+ ${heading?`<h1 class="trail-current" id="studyTitle" tabindex="-1">${esc(current)}</h1>`:`<span class="trail-current">${esc(current)}</span>`}
+ </div>`;
 }
 function coursePage({stage,groups}) {
+ const stats = stageStats(stage.id);
  return `<div class="study-view">
- ${backLink('#Cursos','Cursos')}
- <header class="course-hero">
-  <div><h1 id="studyTitle" tabindex="-1">${esc(stage.title)}</h1>${stage.desc?`<p class="course-description">${esc(stage.desc)}</p>`:''}</div>
-  <div id="courseProgress">${roadmapProgress(stageStats(stage.id))}</div>
- </header>
- <section class="study-syllabus" aria-labelledby="syllabusTitle">
-  <div class="syllabus-heading"><h2 id="syllabusTitle">Temario</h2><span>${groups.length} ${groups.length===1?'tema':'temas'}</span></div>
+ ${studyTrail('#Cursos','Cursos',stage.title)}
+ <section class="study-syllabus" aria-labelledby="studyTitle">
+  <div class="syllabus-heading">
+   <h1 id="studyTitle" tabindex="-1">Temario</h1>
+   <div class="syllabus-meta">
+    <span>${groups.length} ${groups.length===1?'tema':'temas'}</span>
+    ${stats.t ? studyMeta(stats) : `<span>${videoIcon()} 0 videos</span>`}
+   </div>
+  </div>
   ${groups.length?topicList(groups):'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
  </section></div>`;
 }
 
 function topicPage({stage,topic,missingLesson}) {
- const stats = entryStats(topic.allEntries);
  return `<div class="topic-view">
- ${backLink(stage?'#s'+stage.id:'#Cursos',stage?.title || 'Cursos')}
- <header class="topic-page-heading">
-  <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
-  ${topic.desc?`<p>${esc(topic.desc)}</p>`:''}
-  <div class="topic-progress"${stats.t?'':' hidden'}>${progressMarkup(stats)}</div>
- </header>
+ ${studyTrail(stage?'#s'+stage.id:'#Cursos',stage?.title || 'Cursos',topic.title,true)}
  ${missingLesson?'<p class="route-message" role="status">La lección solicitada ya no está disponible.</p>':''}
  ${topic.outline.length?`<ul class="topic-outline">${topic.outline.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}
  ${topic.groups.length?`<section class="study-syllabus" aria-labelledby="subtopicsTitle"><h2 id="subtopicsTitle">Subtemas</h2>${topicList(topic.groups)}</section>`:''}
@@ -290,13 +294,13 @@ function lessonArticle(entry,blocks,assets) {
  const subtitle = entry.lesson.subtitle?.trim();
  return `<article class="lesson-content" id="${esc(id)}" aria-labelledby="${esc(id)}-titulo">
  <header class="lesson-title">
-  <div class="lesson-status"><p>${entry.asset?'Lección '+entry.number:'Lectura'}</p>
+  <div class="lesson-status"><p class="lesson-number">${entry.asset?'Lección '+entry.number:'Lectura'}</p>
   <span class="lesson-done"${done?'':' hidden'}>${checkIcon()} Completada</span></div>
   <h2 id="${esc(id)}-titulo" tabindex="-1">${esc(entry.title)}</h2>
  </header>
  ${video?`<div class="lesson-player" aria-label="Reproductor de la lección">${video}</div>`:''}
  <div class="lesson-material">${subtitle?`<p class="lesson-intro">${esc(subtitle)}</p>`:''}${text}</div>
- <footer class="lesson-footer"><button class="primary lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${done?checkIcon():''}${actionLabel(entry)}</button><p class="lesson-feedback" role="status"></p></footer>
+ <footer class="lesson-footer"><button class="lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${checkIcon()} ${actionLabel(entry)}</button><p class="lesson-feedback" role="status"></p></footer>
  </article>`;
 }
 function studyHtml(view) {
@@ -374,12 +378,11 @@ function refreshLessonAction(entry) {
  const done = entryDone(entry);
  article.querySelector('.lesson-done').hidden = !done;
  button.classList.toggle('completed',done);
- button.innerHTML = (done?checkIcon():'') + actionLabel(entry);
+ button.innerHTML = checkIcon() + ' ' + actionLabel(entry);
  button.disabled = pendingDone.has(pendingKey(entry));
 }
 function refreshTopicProgress() {
  const {topic,stage} = studyView;
- $('.topic-progress').innerHTML = progressMarkup(entryStats(topic.allEntries));
  if (stage) $('#navigation').innerHTML = navHtml('s'+stage.id);
  topic.entries.forEach(refreshLessonAction);
 }
