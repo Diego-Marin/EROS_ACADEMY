@@ -5,7 +5,7 @@ const pendingDone = new Set();
 const playIcon = () => svgIcon('M9 5l11 7-11 7z', 19);
 const checkIcon = () => svgIcon('M5 12l4 4L19 6', 18);
 const backIcon = () => svgIcon('M19 12H5m6-6-6 6 6 6', 18);
-let openLesson = null;
+let studyNotice = null;
 
 async function allRows(query) {
  const rows = [];
@@ -90,31 +90,7 @@ function entryHref(entry) {
 }
 function entryKey(entry) { return entry.lesson.id + ':' + (entry.asset?.id || 'lectura'); }
 function resolveEntry(c, route) {
- const {entries,aliases} = catalog.get(c.id) || {entries:[],aliases:new Map()};
- if (route.l) return aliases.get(route.v ? route.l + '/' + route.v : route.l);
- return nextEntry(entries);
-}
-function nextEntry(entries) {
- return entries.find(e=>e.asset&&!entryDone(e)) || entries.find(e=>e.asset) || entries[0];
-}
-function resumeKey() { return 'eros.resume.' + user?.id; }
-function readResume() {
- if (!user) return '';
- try {return localStorage.getItem(resumeKey()) || '';} catch {return '';}
-}
-function rememberEntry(entry) {
- if (!user || !entry.asset) return;
- try {localStorage.setItem(resumeKey(),entryHref(entry));} catch {}
-}
-function resumeEntry(entries) {
- const last = readResume();
- const current = entries.find(e => entryHref(e) === last);
- if (current && !entryDone(current)) return current;
- if (current) {
-  const next = entries.slice(entries.indexOf(current)+1).find(e => e.asset && !entryDone(e));
-  if (next) return next;
- }
- return nextEntry(entries);
+ return catalog.get(c.id)?.aliases.get(route.v ? route.l + '/' + route.v : route.l);
 }
 
 function paras(s){
@@ -158,16 +134,19 @@ async function loadEntry(entry) {
  const id = entry.lesson.id;
  const request = {loading:true};
  detail.set(id,request);
+ let result;
  try {
   const [blocks,assets] = await Promise.all([
    allRows(() => db.from('lesson_blocks').select('*').eq('lesson_id',id).order('position').order('id')),
    fetchAssets(entry.lesson.course_id)
   ]);
-  if (detail.get(id) === request) detail.set(id,{blocks,assets});
+  result = {blocks,assets};
  } catch (error) {
-  if (detail.get(id) === request) detail.set(id,{error:error.message});
+  result = {error:error.message};
  }
- if (openLesson?.entry.lesson.id === id) paintLesson();
+ if (detail.get(id) !== request) return;
+ detail.set(id,result);
+ if (studyView?.entry?.lesson.id === id) paintLesson(studyView.entry);
 }
 function mountSlots(root,assets,entry) {
  root.querySelectorAll('.vhost[data-asset]').forEach(host => {
@@ -176,100 +155,103 @@ function mountSlots(root,assets,entry) {
  });
 }
 
-function studyTopic(topic) {
- const children = topic.children.filter(t=>!hiddenTopic(t)).map(studyTopic);
- const entries = topicCourses(topic).flatMap(courseEntries);
- return {...topic,entries,children,allEntries:[...entries,...children.flatMap(t=>t.allEntries)]};
+function topicHref(topic) {return '#tema/'+topic.area+'/'+topic.slug;}
+function courseHref(c) {return '#curso/'+c.id;}
+function standaloneTopic(c) {
+ const entries = courseEntries(c);
+ return {title:c.title,desc:c.description,href:courseHref(c),entries,allEntries:entries,groups:[],outline:[]};
 }
-function studyPage(stage,c,topic,entry) {
- const groups = stage
-  ? (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).map(studyTopic)
-  : [];
- const extras = stage ? stageCourses(stage.id).filter(item=>!courseTopic(item)) : c ? [c] : [];
- for (const extra of extras) {
-  const entries = courseEntries(extra);
-  groups.push({slug:extra.id,title:extra.title,desc:extra.description,entries,allEntries:entries,children:[]});
- }
- const entries = groups.flatMap(t=>t.allEntries);
+function studyTopic(topic) {
+ const groups = topic.children.filter(t=>!hiddenTopic(t)).map(studyTopic);
+ const entries = topicCourses(topic).flatMap(courseEntries);
  return {
-  stage,c,topic,entry,groups,entries,
-  byKey:new Map(entries.map(item=>[entryKey(item),item])),
-  baseHash:stage ? '#s'+stage.id : '#curso/'+c.id
+  title:topic.title,desc:topic.desc,href:topicHref(topic),
+  groups,entries,allEntries:[...entries,...groups.flatMap(t=>t.allEntries)],outline:topic.topics
  };
 }
 function getStudyPage() {
  if (catalogState !== 'ready') return null;
  const route = getRoute();
  if (route) {
-  const c = courses.find(c => c.id === route.c && visibleCourse(c));
+  const c = courses.find(item=>item.id===route.c && visibleCourse(item));
   if (!c) return {missing:true};
+  const stage = stageOf(courseStageId(c));
+  const config = courseTopic(c);
+  const topic = config ? studyTopic(config) : standaloneTopic(c);
   const entry = route.l ? resolveEntry(c,route) : null;
-  return {...studyPage(stageOf(courseStageId(c)),c,courseTopic(c),entry), missingLesson:!!route.l&&!entry};
+  return {stage,topic,entry,missingLesson:!!route.l&&!entry};
  }
  const r = topicRoute(page);
- if (r) return hiddenTopic(r.topic) ? {missing:true} : studyPage(stageOf(r.id),null,r.topic,null);
+ if (r) return hiddenTopic(r.topic) ? {missing:true} : {stage:stageOf(r.id),topic:studyTopic(r.topic)};
  const stage = page.startsWith('s') ? stageOf(page.slice(1)) : null;
- return stage ? studyPage(stage,null,null,null) : null;
+ if (!stage) return null;
+ const groups = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).map(studyTopic);
+ const extra = stageCourses(stage.id).filter(c=>!courseTopic(c)).map(standaloneTopic);
+ return {stage,groups:[...groups,...extra]};
 }
-function lessonId(entry) {return 'lesson-'+entryKey(entry);}
-function lessonPanelId(entry) {return lessonId(entry)+'-panel';}
-function lessonStatus(entry) {
- const kind = entry.asset ? 'Lección '+entry.number : 'Lectura';
- return entryDone(entry) ? kind+' · Completada' : kind;
+
+function topicCard(topic) {
+ const stats = entryStats(topic.allEntries);
+ const complete = stats.t && stats.d===stats.t;
+ const label = stats.t
+  ? stats.t+' '+(stats.t===1?'lección':'lecciones')
+  : topic.allEntries.length ? 'Lecturas' : 'Próximamente';
+ return `<li><a class="topic-cover${complete?' is-complete':''}" href="${esc(topic.href)}">
+ <h3>${esc(topic.title)}</h3>
+ ${topic.desc?`<p>${esc(topic.desc)}</p>`:''}
+ <div class="topic-cover-meta"><span>${esc(label)}</span>${complete?`<span>${checkIcon()} Completado</span>`:stats.d?`<span>${stats.d} de ${stats.t} completadas</span>`:''}</div>
+ ${stats.t?`<span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span>`:''}
+ </a></li>`;
 }
-function lessonIcon(entry) {
- if (entryDone(entry)) return checkIcon();
- return entry.asset ? playIcon() : svgIcon('M5 3h14v18H5z M8 8h8m-8 4h8',18);
-}
-function lessonRow(entry) {
- const done = entryDone(entry);
- return `<article class="lesson-card${done?' is-complete':''}" id="${esc(lessonId(entry))}" data-lesson-card="${esc(entryKey(entry))}">
- <h3><button class="lesson-toggle" type="button" data-lesson="${esc(entryKey(entry))}" aria-expanded="false" aria-controls="${esc(lessonPanelId(entry))}">
- <span class="lesson-icon">${lessonIcon(entry)}</span><span class="lesson-heading"><strong>${esc(entry.title)}</strong><small>${lessonStatus(entry)}</small></span><span class="study-chevron" aria-hidden="true"></span>
- </button></h3><div class="lesson-panel" id="${esc(lessonPanelId(entry))}" hidden></div></article>`;
-}
-function topicSummary(entries) {
- const {t,d} = entryStats(entries);
- if (!t) return entries.length ? 'Lecturas' : 'Próximamente';
- const count = t+' '+(t===1?'lección':'lecciones');
- return d ? d+' de '+count+' completada'+(t===1?'':'s') : count;
-}
-function topicGroup(group) {
- const {slug,title,desc,topics,children,entries,allEntries} = group;
- return `<details class="study-topic" data-study-topic="${esc(slug)}">
- <summary><span class="topic-heading"><strong>${esc(title)}</strong><small data-topic-count>${topicSummary(allEntries)}</small></span><span class="study-chevron" aria-hidden="true"></span></summary>
- <div class="topic-panel">
- ${desc?`<p class="topic-description">${esc(desc)}</p>`:''}
- ${topics?.length?`<ul class="topic-outline">${topics.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`:''}
- ${entries.map(lessonRow).join('')}${children.map(topicGroup).join('')}
- ${allEntries.length||children.length?'':'<p class="topic-description">Las lecciones aparecerán cuando se publique este tema.</p>'}
- </div></details>`;
+function topicList(groups) {
+ return `<ul class="topic-grid">${groups.map(topicCard).join('')}</ul>`;
 }
 function roadmapProgress(stats) {
  return progressMarkup(stats,'roadmap-progress') + (stats.topics
   ? `<p class="roadmap-topic-count">${stats.topicsDone} de ${stats.topics} ${stats.topics===1?'tema completado':'temas completados'}</p>`
   : '');
 }
-function courseProgress(view) {
- return view.stage ? stageStats(view.stage.id) : entryStats(view.entries);
+function backLink(href,label,returnToTopic=false) {
+ return `<div class="study-back"><a class="text-button" href="${esc(href)}"${returnToTopic?' data-topic-back':''}>${backIcon()} ${esc(label)}</a></div>`;
 }
-function studyHtml(view) {
- if (view.missing) return '<div class="empty">Este curso ya no está disponible. <button class="secondary" data-page="Cursos">Volver a cursos</button></div>';
- const {stage,c,groups} = view;
- const title = stage?.title || c?.title || 'Curso';
- const desc = stage?.desc || c?.description;
+function coursePage({stage,groups}) {
  return `<div class="study-view">
- <div class="study-back"><a class="text-button" href="#Cursos">${backIcon()} Cursos</a></div>
- <header class="home-feature course-hero" data-palette="${esc(stage?.id || '')}">
-  <div class="feature-copy"><h1 id="courseTitle" tabindex="-1">${esc(title)}</h1>${desc?`<p class="feature-topic">${esc(desc)}</p>`:''}
-  <div id="courseProgress">${roadmapProgress(courseProgress(view))}</div></div>
+ ${backLink('#Cursos','Cursos')}
+ <header class="home-feature course-hero" data-palette="${esc(stage.id)}">
+  <div class="feature-copy"><h1 id="studyTitle" tabindex="-1">${esc(stage.title)}</h1>${stage.desc?`<p class="feature-topic">${esc(stage.desc)}</p>`:''}
+  <div id="courseProgress">${roadmapProgress(stageStats(stage.id))}</div></div>
  </header>
- ${view.missingLesson?'<p class="route-message" role="status">La lección solicitada ya no está disponible.</p>':''}
  <section class="study-syllabus" aria-labelledby="syllabusTitle">
- <div class="syllabus-heading"><h2 id="syllabusTitle">Temario</h2><span>${groups.length} ${groups.length===1?'tema':'temas'}</span></div>
- <p id="studyAnnouncement" role="status" class="visually-hidden"></p>
- ${groups.map(topicGroup).join('')||'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
+  <div class="syllabus-heading"><h2 id="syllabusTitle">Temario</h2><span>${groups.length} ${groups.length===1?'tema':'temas'}</span></div>
+  ${groups.length?topicList(groups):'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
  </section></div>`;
+}
+
+function lessonLink(entry) {
+ const done = entryDone(entry);
+ const kind = entry.asset ? 'Lección '+entry.number : 'Lectura';
+ const icon = done ? checkIcon() : entry.asset ? playIcon() : svgIcon('M5 3h14v18H5z M8 8h8m-8 4h8',18);
+ return `<li><a class="lesson-link${done?' is-complete':''}" href="${esc(entryHref(entry))}" data-open-lesson>
+ <span class="lesson-icon">${icon}</span><span class="lesson-heading"><strong>${esc(entry.title)}</strong><small>${kind}${done?' · Completada':''}</small></span>
+ </a></li>`;
+}
+function topicPage({stage,topic,missingLesson}) {
+ const notice = studyNotice?.href===location.hash ? studyNotice.message : '';
+ const stats = entryStats(topic.allEntries);
+ return `<div class="topic-view">
+ ${backLink(stage?'#s'+stage.id:'#Cursos',stage?.title || 'Cursos')}
+ <header class="topic-page-heading">
+  <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
+  ${topic.desc?`<p>${esc(topic.desc)}</p>`:''}
+  ${stats.t?`<div class="topic-progress">${progressMarkup(stats)}</div>`:''}
+ </header>
+ ${missingLesson?'<p class="route-message" role="status">La lección solicitada ya no está disponible.</p>':''}
+ ${notice?`<p class="completion-notice" role="status">${checkIcon()} ${esc(notice)}</p>`:''}
+ ${topic.outline.length?`<ul class="topic-outline">${topic.outline.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}
+ ${topic.groups.length?`<section class="study-syllabus" aria-labelledby="subtopicsTitle"><h2 id="subtopicsTitle">Subtemas</h2>${topicList(topic.groups)}</section>`:''}
+ ${topic.entries.length?`<section class="topic-lessons" aria-labelledby="lessonsTitle"><h2 id="lessonsTitle">Lecciones</h2><ul class="lesson-list">${topic.entries.map(lessonLink).join('')}</ul></section>`:''}
+ ${!topic.groups.length&&!topic.entries.length?'<p class="empty">Las lecciones aparecerán cuando se publique este tema.</p>':''}
+ </div>`;
 }
 
 function pendingKey(entry) {return user?.id+':'+entryKey(progressEntries(entry)[0]);}
@@ -278,20 +260,28 @@ function doneButton(entry) {
  const done = entryDone(entry);
  return `<button class="primary lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${done?checkIcon():''}${actionLabel(entry)}</button>`;
 }
-function lessonBody(view,entry) {
- const next = view.entries.slice(view.entries.indexOf(entry)+1).find(e=>e.asset&&e.source!==entry.source);
- return `${entry.asset?'<div class="lesson-player" aria-label="Reproductor de la lección"><div class="video-placeholder" role="status">Cargando video…</div></div>':''}
+function lessonPage({topic,entry}) {
+ return `<div class="lesson-view">
+ ${backLink(topic.href,topic.title,true)}
+ <article class="lesson-content" aria-labelledby="studyTitle">
+ <header class="lesson-title">
+  <p>${entry.asset?'Lección '+entry.number:'Lectura'}</p>
+  <h1 id="studyTitle" tabindex="-1">${esc(entry.title)}</h1>
+ </header>
+ ${entry.asset?'<div class="lesson-player" aria-label="Reproductor de la lección"><div class="video-placeholder" role="status">Cargando video…</div></div>':''}
  <div class="lesson-material"></div>
- <footer class="lesson-footer">
- <div class="lesson-actions">${doneButton(entry)}
- ${next?`<button class="secondary lesson-next" type="button" data-next-lesson="${esc(entryKey(next))}"><span>Siguiente lección <small>${esc(next.title)}</small></span><span class="study-chevron" aria-hidden="true"></span></button>`:''}
- </div><p class="lesson-feedback" role="status"></p></footer>`;
+ <footer class="lesson-footer">${doneButton(entry)}<p class="lesson-feedback" role="status"></p></footer>
+ </article></div>`;
 }
-function paintLesson() {
- if (!openLesson) return;
- const {entry,panel} = openLesson;
- const root = panel.querySelector('.lesson-material');
- const player = panel.querySelector('.lesson-player');
+function studyHtml(view) {
+ if (view.missing) return '<div class="empty">Este curso ya no está disponible. <a class="secondary" href="#Cursos">Volver a cursos</a></div>';
+ if (view.entry) return lessonPage(view);
+ return view.topic ? topicPage(view) : coursePage(view);
+}
+function paintLesson(entry) {
+ const root = $('.lesson-material');
+ const player = $('.lesson-player');
+ if (!root) return;
  const d = detail.get(entry.lesson.id);
  if (!d || d.loading) {
   root.innerHTML = '<p role="status">Cargando material de la lección…</p>';
@@ -318,78 +308,6 @@ function paintLesson() {
  root.innerHTML = (subtitle?`<p class="lesson-intro">${esc(subtitle)}</p>`:'') + material;
  mountSlots(root,d.assets,entry);
 }
-function replaceStudyHash(hash,view) {
- if (location.hash !== hash) history.replaceState(history.state,'',hash);
- if (view.stage) page = 's'+view.stage.id;
-}
-function closeLesson() {
- if (!openLesson) return;
- const {card,panel,toggle} = openLesson;
- openLesson = null;
- Media.release(panel);
- panel.replaceChildren();
- panel.hidden = true;
- card.classList.remove('is-open');
- toggle.setAttribute('aria-expanded','false');
-}
-function showLesson(view,entry,{sync=true,focus=true}={}) {
- const card = document.getElementById(lessonId(entry));
- if (!card) return;
- closeLesson();
- for(let parent=card.parentElement;parent;parent=parent.parentElement) {
-  if(parent.matches('[data-study-topic]')) parent.open = true;
- }
- const panel = document.getElementById(lessonPanelId(entry));
- const toggle = card.querySelector('[data-lesson]');
- openLesson = {entry,card,panel,toggle};
- panel.innerHTML = lessonBody(view,entry);
- panel.hidden = false;
- card.classList.add('is-open');
- toggle.setAttribute('aria-expanded','true');
- if (sync) replaceStudyHash(entryHref(entry),view);
- rememberEntry(entry);
- paintLesson();
- if (focus) {
-  toggle.focus({preventScroll:true});
-  toggle.scrollIntoView({block:'start'});
- }
-}
-function initStudyPage(view) {
- if (view.missing) return;
- if (view.entry) {
-  showLesson(view,view.entry,{sync:false});
- } else if (view.topic) {
-  const match = Array.from(document.querySelectorAll('[data-study-topic]')).find(el=>el.dataset.studyTopic===view.topic.slug);
-  for(let parent=match;parent;parent=parent.parentElement) {
-   if(parent.matches('[data-study-topic]')) parent.open = true;
-  }
- }
-}
-function refreshStudyProgress(view) {
- $('#courseProgress').innerHTML = roadmapProgress(courseProgress(view));
- $('#navigation').innerHTML = navHtml(view.stage ? 's'+view.stage.id : page);
- function updateTopic(group) {
-  const summary = document.querySelector(`[data-study-topic="${CSS.escape(group.slug)}"] > summary [data-topic-count]`);
-  if(summary) summary.textContent = topicSummary(group.allEntries);
-  group.children.forEach(updateTopic);
- }
- view.groups.forEach(updateTopic);
- for (const entry of view.entries) {
-  const card = document.getElementById(lessonId(entry));
-  if (!card) continue;
-  card.classList.toggle('is-complete',entryDone(entry));
-  card.querySelector('.lesson-icon').innerHTML = lessonIcon(entry);
-  card.querySelector('.lesson-heading small').textContent = lessonStatus(entry);
- }
- if (openLesson) {
-  const entry = openLesson.entry;
-  const button = openLesson.panel.querySelector('[data-done]');
-  const done = entryDone(entry);
-  button.classList.toggle('completed',done);
-  button.innerHTML = (done?checkIcon():'') + actionLabel(entry);
-  button.disabled = pendingDone.has(pendingKey(entry));
- }
-}
 
 async function writeEntryDone(entry,done,uid) {
  const lessonId = entry.lesson.id;
@@ -413,16 +331,31 @@ async function writeEntryDone(entry,done,uid) {
  throw Error('El avance cambió en otra sesión. Intenta nuevamente.');
 }
 
+function refreshLessonAction(entry) {
+ const button = $('[data-done]');
+ const done = entryDone(entry);
+ button.classList.toggle('completed',done);
+ button.innerHTML = (done?checkIcon():'') + actionLabel(entry);
+ button.disabled = pendingDone.has(pendingKey(entry));
+}
+function returnToTopic(topic) {
+ if (history.state?.erosTopic === topic.href) {
+  history.back();
+ } else {
+  history.replaceState(null,'',topic.href);
+  syncRoute(true);
+ }
+}
 async function saveEntry() {
- if (!openLesson || !user) return;
- const active = openLesson;
- const {entry,panel,toggle} = active;
+ const active = studyView;
+ const entry = active?.entry;
+ if (!entry || !user) return;
  const uid = user.id, token = pendingKey(entry);
  if (pendingDone.has(token)) return;
  const done = !entryDone(entry);
  pendingDone.add(token);
- panel.querySelector('[data-done]').disabled = true;
- panel.querySelector('.lesson-feedback').textContent = '';
+ $('[data-done]').disabled = true;
+ $('.lesson-feedback').textContent = '';
  let message, saved = false;
  try {
   const group = progressEntries(entry);
@@ -430,23 +363,22 @@ async function saveEntry() {
   const row = await writeEntryDone(target,done,uid);
   if (user?.id === uid) lprog[target.lesson.id] = row;
   saved = true;
-  message = done ? 'Lección completada. Avance guardado.' : 'Quitaste la marca de completada.';
+  message = done ? 'Lección completada.' : 'Quitaste la marca de completada.';
  } catch (error) { message = 'No se guardó el avance. '+error.message; }
  finally {pendingDone.delete(token);}
  if (user?.id !== uid) return;
- if (!studyView || studyView.missing) {
-  if (saved && page==='Cursos' && !getRoute()) render();
+ if (studyView !== active) {
+  if (studyView?.entry) refreshLessonAction(studyView.entry);
+  else if (saved) render();
   return;
  }
- refreshStudyProgress(studyView);
- if (openLesson !== active) return;
  if (saved && done) {
-  closeLesson();
-  replaceStudyHash(studyView.baseHash,studyView);
-  $('#studyAnnouncement').textContent = message;
-  toggle.focus({preventScroll:true});
-  toggle.scrollIntoView({block:'nearest'});
- } else panel.querySelector('.lesson-feedback').textContent = message;
+  studyNotice = {href:active.topic.href,entryHref:entryHref(entry),message};
+  returnToTopic(active.topic);
+  return;
+ }
+ refreshLessonAction(entry);
+ $('.lesson-feedback').textContent = message;
 }
 
 function syncRoute(focusHeading=false) {
@@ -459,33 +391,33 @@ function syncRoute(focusHeading=false) {
  }
  scrollTo(0,0);
  render();
- if (focusHeading && !openLesson) $('#courseTitle')?.focus({preventScroll:true});
+ const notice = studyNotice;
+ studyNotice = null;
+ if (notice?.href===location.hash) {
+  const link = Array.from(document.querySelectorAll('[data-open-lesson]')).find(item=>item.hash===notice.entryHref);
+  if (link) link.focus();
+  else $('#studyTitle')?.focus({preventScroll:true});
+ } else if (focusHeading) $('#studyTitle')?.focus({preventScroll:true});
 }
 addEventListener('hashchange',()=>syncRoute(true));
 document.addEventListener('click',e=>{
+ const link = e.target.closest('a');
+ if (link && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+  if (link.hasAttribute('data-open-lesson') && studyView?.topic) {
+   e.preventDefault();
+   const topic = location.hash===studyView.topic.href ? studyView.topic.href : null;
+   history.pushState(topic?{erosTopic:topic}:null,'',link.hash);
+   syncRoute(true);
+  } else if (link.hasAttribute('data-topic-back') && history.state?.erosTopic===link.hash) {
+   e.preventDefault();
+   history.back();
+  }
+ }
  const button = e.target.closest('button');
- if (!button || !studyView || studyView.missing) return;
- if (button.dataset.lesson) {
-  const entry = studyView.byKey.get(button.dataset.lesson);
-  if (!entry) return;
-  if (entry === openLesson?.entry) {
-   closeLesson();
-   replaceStudyHash(studyView.baseHash,studyView);
-  } else showLesson(studyView,entry);
- }
- if (button.dataset.nextLesson) {
-  const entry = studyView.byKey.get(button.dataset.nextLesson);
-  if (entry) showLesson(studyView,entry);
- }
- if (button.hasAttribute('data-retry') && openLesson) {
-  detail.delete(openLesson.entry.lesson.id);
-  paintLesson();
+ if (!button || !studyView?.entry) return;
+ if (button.hasAttribute('data-retry')) {
+  detail.delete(studyView.entry.lesson.id);
+  paintLesson(studyView.entry);
  }
  if (button.hasAttribute('data-done')) saveEntry();
 });
-document.addEventListener('toggle',e=>{
- const topic = e.target;
- if (!topic.matches?.('[data-study-topic]') || topic.open || !openLesson || !topic.contains(openLesson.card)) return;
- closeLesson();
- replaceStudyHash(studyView.baseHash,studyView);
-},true);

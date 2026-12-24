@@ -25,7 +25,6 @@ function statusPanel(message,retry=false) {
 }
 function render() {
  const content = $('#content');
- closeLesson();
  Media.release(content);
  studyView = null;
  if (academyState !== 'ready') {
@@ -51,7 +50,7 @@ function render() {
  } else if (view) {
   studyView = view;
   content.innerHTML = studyHtml(view);
-  initStudyPage(view);
+  if (view.entry) paintLesson(view.entry);
  } else {
   content.innerHTML = homeHtml();
  }

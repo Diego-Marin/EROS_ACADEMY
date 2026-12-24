@@ -28,7 +28,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=471',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=472',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -95,35 +95,22 @@ function navHtml(active) {
 function courseCover(stage) {
  const st = stageStats(stage.id);
  const topics = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).length + inStage(stage.id).filter(c=>!courseTopic(c)).length;
- return `<article class="home-feature course-cover" data-palette="${esc(stage.id)}">
+ return `<article>
+ <a class="home-feature course-cover" href="#s${esc(stage.id)}" data-palette="${esc(stage.id)}" aria-label="Ver temario de ${esc(stage.title)}">
  <div class="feature-copy">
-  <h3>${esc(stage.title)}</h3>
+  <h2>${esc(stage.title)}</h2>
   <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t?`${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% completado`:''}</p>
-  <a class="primary feature-action" href="#s${esc(stage.id)}" aria-label="Ver temario de ${esc(stage.title)}">Ver temario</a>
- </div></article>`;
+  <span class="primary feature-action" aria-hidden="true">Ver temario</span>
+ </div></a></article>`;
 }
 function homeHtml() {
  const categories = [...new Set(['Seducción','Tecnología',...STAGES.map(stageCategory)])];
  const stages = STAGES.filter(s=>stageCategory(s)===courseCategory);
- const available = stages.flatMap(s=>stageCourses(s.id).flatMap(courseEntries)).filter(e=>e.asset);
- const entry = resumeEntry(available);
- const c = entry && courses.find(c=>c.id===entry.lesson.course_id);
- const s = c && stageOf(courseStageId(c));
- const featured = entry ? `<section class="home-feature" data-palette="${esc(s?.id || '')}" aria-label="Lección recomendada">
-  <div class="feature-copy">
-   <p class="feature-course">${esc(s?.title || c.title)}</p>
-   <h2>${esc(entry.title)}</h2>
-   <p class="feature-topic">${esc(courseTitle(c))} <span aria-hidden="true">·</span> Lección ${entry.number}</p>
-   <a class="primary feature-action" href="${esc(entryHref(entry))}">${playIcon()}${entryDone(entry)?'Volver a ver':readResume()?'Continuar':'Ver lección'}</a>
-  </div>
- </section>` : '';
  return `<div class="academy-home">
- <header class="home-heading"><h1>Cursos</h1></header>
- ${featured}
- <div class="academy-section-head"><h2>${featured?'Explora los cursos':'Catálogo'}</h2>
+ <header class="home-heading"><h1>Cursos</h1>
  <div class="course-filters" role="group" aria-label="Categorías de cursos">
  ${categories.map(label=>`<button type="button" data-course-category="${esc(label)}" aria-pressed="${label===courseCategory}">${esc(label)}</button>`).join('')}
- </div></div>
+ </div></header>
  ${stages.length?`<div class="course-covers">${stages.map(courseCover).join('')}</div>`:'<p class="empty">Todavía no hay cursos en esta categoría.</p>'}</div>`;
 }
 loadAcademy();
