@@ -44,6 +44,7 @@ function render() {
   content.innerHTML = sessionState === 'loading' ? statusPanel('Cargando academia…') : '';
  } else if (libraryPage) {
   content.innerHTML = libraryHtml();
+  if (page === 'Articulos') Articles.loadIndex();
  } else if (catalogState === 'error') {
   content.innerHTML = statusPanel('No se pudo cargar el catálogo. '+catalogError,true);
  } else if (catalogState !== 'ready') {
@@ -58,9 +59,14 @@ function render() {
 }
 function libraryHtml() {
  const kind = {Articulos:'Lectura',Videos:'Video'}[page];
- const title = page==='Articulos'?'Artículos':page;
  const rows = kind ? files.filter(f=>f.kind===kind) : files;
- return `<h1>${esc(title)}</h1><section class="library-list">${libraryError?statusPanel(libraryError,true):rows.map(f=>`<div class="item"><div><strong>${esc(f.title)}</strong><p>${esc(f.kind)} · ${progress[f.id]?.done?'Completado':'Disponible'}</p></div><button class="secondary" data-open="${esc(f.id)}">Abrir</button></div>`).join('')||statusPanel('Todavía no hay recursos disponibles en esta sección.')}</section>`;
+ const error = libraryError ? statusPanel(libraryError,true) : '';
+ if (page === 'Articulos') {
+  const additional = error || (rows.length ? Articles.gridHtml(rows,'data-open') : '');
+  return `<h1>Artículos</h1><div id="articleCatalog">${Articles.listHtml()}</div>${additional ? `<section class="article-group" aria-labelledby="legacyArticleTitle"><h2 id="legacyArticleTitle">Lecturas de la biblioteca</h2>${additional}</section>` : ''}`;
+ }
+ const resources = error || rows.map(f=>`<div class="item"><div><strong>${esc(f.title)}</strong><p>${esc(f.kind)} · ${progress[f.id]?.done?'Completado':'Disponible'}</p></div><button class="secondary" data-open="${esc(f.id)}">Abrir</button></div>`).join('');
+ return `<h1>${esc(page)}</h1><section class="library-list">${resources || statusPanel('Todavía no hay recursos disponibles en esta sección.')}</section>`;
 }
 async function loadLibrary(uid) {
  try {
@@ -144,24 +150,42 @@ async function updateResource(id,patch) {
  render();
 }
 const RKIND = {Video:'video',Audio:'audio',Imagen:'image',Libro:'document',Lectura:'link'};
+function showResource(entry, readingOnly=false) {
+ const viewer = $('#viewer');
+ const media = $('#media');
+ current = entry;
+ Media.release(media);
+ viewer.classList.toggle('article-view',readingOnly);
+ $('#vtitle').textContent=entry.title;
+ $('#resourceActions').hidden=readingOnly;
+ $('#note').value=readingOnly ? '' : progress[entry.id]?.note||'';
+ $('#viewerStatus').textContent='';
+ media.innerHTML='<p role="status">Cargando…</p>';
+ if (!viewer.open) viewer.showModal();
+ viewer.scrollTop=0;
+}
 async function openFile(id) {
  const f=files.find(x=>x.id===id);
  if(!f) return;
- current=f;
- Media.release($('#media'));
- $('#vtitle').textContent=f.title;
- $('#note').value=progress[id]?.note||'';
- $('#viewerStatus').textContent='';
- $('#media').textContent='Cargando…';
- $('#viewer').showModal();
+ showResource(f,page==='Articulos' && f.kind==='Lectura');
  await Media.mount($('#media'),{id:f.id,resource:true,kind:RKIND[f.kind]||'link',provider:f.provider,location:f.location,tracks:[]},{title:f.title});
 }
 $('#close').onclick=()=>$('#viewer').close();
-$('#viewer').addEventListener('close',()=>{Media.release($('#media'));$('#media').replaceChildren();current=null;});
+$('#viewer').addEventListener('close',()=>{
+ if ($('#viewer').open) return;
+ Media.release($('#media'));
+ $('#media').replaceChildren();
+ current=null;
+});
 async function saveResource(patch,message) {
- if(!current) return;
- try {await updateResource(current.id,patch);$('#viewerStatus').textContent=message;}
- catch(error) {$('#viewerStatus').textContent=error.message;}
+ const entry = current;
+ if(!entry || $('#resourceActions').hidden) return;
+ try {
+  await updateResource(entry.id,patch);
+  if (current === entry) $('#viewerStatus').textContent=message;
+ } catch(error) {
+  if (current === entry) $('#viewerStatus').textContent=error.message;
+ }
 }
 $('#complete').onclick=()=>saveResource({done:true},'Avance guardado.');
 $('#saveNote').onclick=()=>saveResource({note:$('#note').value},'Nota guardada.');
@@ -185,6 +209,8 @@ document.addEventListener('click',e=>{
   $('.course-filters [aria-pressed="true"]')?.focus({preventScroll:true});
  }
  if(b.dataset.open) openFile(b.dataset.open);
+ if(b.dataset.article) Articles.open(b.dataset.article);
+ if(b.hasAttribute('data-retry-articles')) Articles.loadIndex(true);
  if(b.hasAttribute('data-reload')) location.reload();
 });
 document.addEventListener('keydown',e=>{
