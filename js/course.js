@@ -32,7 +32,7 @@ async function loadCourses(uid) {
  const [available, modules, lessons, progress, references, assets] = await Promise.all([
   allRows(() => db.from('courses').select('*').eq('status','published').order('position').order('id')),
   allRows(() => db.from('modules').select('id,position').order('id')),
-  allRows(() => db.from('lessons').select('id,course_id,module_id,title,subtitle,banner,duration_min,position').order('id')),
+  allRows(() => db.from('lessons').select('id,course_id,module_id,key,title,subtitle,banner,duration_min,position').order('id')),
   allRows(() => db.from('lesson_progress').select('*').eq('user_id',uid).order('lesson_id')),
   allRows(() => db.from('lesson_blocks').select('id,lesson_id,title,position,refs:data->assets').neq('data->assets','[]').order('id')),
   allRows(() => db.from('assets').select('id,course_id,key,kind,provider,location,alt').eq('kind','video').order('id'))
@@ -196,12 +196,36 @@ function standaloneTopic(c) {
  const entries = courseEntries(c);
  return {title:c.title,desc:c.description,href:courseHref(c),entries,allEntries:entries,groups:[],outline:[]};
 }
+function lessonName(value) {
+ return (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .replace(/^\d+-/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+function planUnits(plan,entries) {
+ const units = plan.map(lesson=>({...lesson,entries:[]}));
+ const byName = new Map();
+ const published = new Map();
+ for (const unit of units) {
+  for (const key of [unit.folder,unit.title,...(unit.titles || [])].map(lessonName)) byName.set(key,unit);
+ }
+ for (const entry of entries) {
+  const lesson = entry.lesson;
+  const match = byName.get(lessonName(lesson.key)) || byName.get(lessonName(lesson.title));
+  if (match) {
+   match.entries.push(entry);
+  } else {
+   if (!published.has(lesson.id)) published.set(lesson.id,{folder:'publicada-'+lesson.id,title:lesson.title,entries:[]});
+   published.get(lesson.id).entries.push(entry);
+  }
+ }
+ return {units,published:[...published.values()]};
+}
 function studyTopic(topic) {
  const groups = topic.children.filter(t=>!hiddenTopic(t)).map(studyTopic);
  const entries = topicCourses(topic).flatMap(courseEntries);
  return {
   title:topic.title,desc:topic.desc,href:topicHref(topic),
-  groups,entries,allEntries:[...entries,...groups.flatMap(t=>t.allEntries)],outline:topic.topics
+  groups,entries,allEntries:[...entries,...groups.flatMap(t=>t.allEntries)],outline:topic.topics,
+  plan:topic.lessonPlan?.length ? planUnits(topic.lessonPlan,entries) : null
  };
 }
 function getStudyPage() {
@@ -228,7 +252,7 @@ function getStudyPage() {
 function studyMeta(stats) {
  const complete = stats.t>0 && stats.d===stats.t;
  const videoLabel = stats.t===1 ? 'video' : 'videos';
- const lessonLabel = stats.t===1 ? 'lección completada' : 'lecciones completadas';
+ const lessonLabel = stats.t===1 ? 'video visto' : 'videos vistos';
  return `<span>${videoIcon()} ${stats.t} ${videoLabel}</span>
  <span${complete?' class="metric-complete"':''}>${lessonIcon()} ${stats.d}/${stats.t} ${lessonLabel}</span>`;
 }
@@ -236,12 +260,16 @@ function topicCard(topic) {
  const stats = entryStats(topic.allEntries);
  const complete = stats.t>0 && stats.d===stats.t;
  const readings = topic.allEntries.length;
+ const lessonCount = topic.plan?.units.length || 0;
+ const meta = lessonCount
+  ? `<span>${lessonIcon()} ${lessonCount} ${lessonCount===1?'lección':'lecciones'}</span>${stats.t?`<span>${videoIcon()} ${stats.t} ${stats.t===1?'video':'videos'}</span>`:''}`
+  : stats.t ? studyMeta(stats) : readings
+   ? `<span>${lessonIcon()} ${readings} ${readings===1?'lectura':'lecturas'}</span>`
+   : '<span>Próximamente</span>';
  return `<li><a class="topic-cover${complete?' is-complete':''}" href="${esc(topic.href)}">
  <h3>${esc(topic.title)}</h3>
- <div class="topic-cover-meta">${stats.t ? studyMeta(stats) : readings
-  ? `<span>${lessonIcon()} ${readings} ${readings===1?'lectura':'lecturas'}</span>`
-  : '<span>Próximamente</span>'}</div>
- ${stats.t?`<div class="topic-cover-progress"><span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span><b>${percent(stats)}%</b></div>`:''}
+ <div class="topic-cover-meta">${meta}</div>
+ ${stats.t?`<div class="topic-cover-progress" aria-label="Avance de videos"><span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span><b>${percent(stats)}%</b></div>`:''}
  </a></li>`;
 }
 function topicList(groups) {
@@ -250,12 +278,13 @@ function topicList(groups) {
 function studyTrail(href,label,current,heading=false) {
  return `<div class="study-back">
  <a class="text-button" href="${esc(href)}">${backIcon()} ${esc(label)}</a>
- <span class="trail-separator" aria-hidden="true">/</span>
- ${heading?`<h1 class="trail-current" id="studyTitle" tabindex="-1">${esc(current)}</h1>`:`<span class="trail-current">${esc(current)}</span>`}
+ ${current?`<span class="trail-separator" aria-hidden="true">/</span>
+ ${heading?`<h1 class="trail-current" id="studyTitle" tabindex="-1">${esc(current)}</h1>`:`<span class="trail-current">${esc(current)}</span>`}`:''}
  </div>`;
 }
 function coursePage({stage,groups}) {
  const stats = stageStats(stage.id);
+ const lessons = groups.reduce((total,topic)=>total+(topic.plan?.units.length || 0),0);
  return `<div class="study-view">
  ${studyTrail('#Cursos','Cursos',stage.title)}
  <section class="study-syllabus" aria-labelledby="studyTitle">
@@ -263,28 +292,60 @@ function coursePage({stage,groups}) {
    <h1 id="studyTitle" tabindex="-1">Temario</h1>
    <div class="syllabus-meta">
     <span>${groups.length} ${groups.length===1?'tema':'temas'}</span>
-    ${stats.t ? studyMeta(stats) : `<span>${videoIcon()} 0 videos</span>`}
+    ${lessons?`<span>${lessonIcon()} ${lessons} lecciones</span>`:''}
+    ${stats.t ? studyMeta(stats) : ''}
    </div>
   </div>
   ${groups.length?topicList(groups):'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
  </section></div>`;
 }
 
+function planUnitHtml(unit,number='') {
+ const videos = entryStats(unit.entries).t;
+ const readings = unit.entries.filter(entry=>!entry.asset).length;
+ const meta = [videos ? `${videos} ${videos===1?'video':'videos'}` : '',
+  readings ? `${readings} ${readings===1?'lectura':'lecturas'}` : ''].filter(Boolean).join(' · ');
+ const title = `<span class="unit-title">${number?`<span class="unit-number">${esc(number)}</span>`:''}
+  <span>${esc(unit.title)}</span></span>`;
+ if (!unit.entries.length) return `<li class="study-unit unit-pending">${title}<span class="unit-meta">Sin material vinculado</span></li>`;
+ return `<li class="study-unit"><details>
+  <summary>${title}<span class="unit-meta">${meta}</span>${svgIcon('m6 9 6 6 6-6',16)}</summary>
+  <div class="unit-material" data-plan-material="${esc(unit.folder)}"><p role="status">Cargando material…</p></div>
+ </details></li>`;
+}
+function plannedTopicHtml(topic) {
+ return `<header class="topic-heading">
+  <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
+  <p>${topic.plan.units.length} ${topic.plan.units.length===1?'lección':'lecciones'}</p>
+ </header>
+ <div class="lesson-stack planned-lessons" aria-label="Lecciones del tema">
+  <ol class="unit-list">${topic.plan.units.map((unit,index)=>planUnitHtml(unit,String(index+1).padStart(2,'0'))).join('')}</ol>
+  ${topic.plan.published.length?`<section class="published-lessons" aria-labelledby="publishedTitle">
+   <h2 id="publishedTitle">Material publicado</h2>
+   <ul class="unit-list">${topic.plan.published.map(unit=>planUnitHtml(unit)).join('')}</ul>
+  </section>`:''}
+ </div>`;
+}
+
 function topicPage({stage,topic,missingLesson}) {
  return `<div class="topic-view">
- ${studyTrail(stage?'#s'+stage.id:'#Cursos',stage?.title || 'Cursos',topic.title,true)}
+ ${studyTrail(stage?'#s'+stage.id:'#Cursos',stage?.title || 'Cursos',topic.plan ? '' : topic.title,true)}
  ${missingLesson?'<p class="route-message" role="status">La lección solicitada ya no está disponible.</p>':''}
+ ${topic.plan ? plannedTopicHtml(topic) : `
  ${topic.outline.length?`<ul class="topic-outline">${topic.outline.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}
  ${topic.groups.length?`<section class="study-syllabus" aria-labelledby="subtopicsTitle"><h2 id="subtopicsTitle">Subtemas</h2>${topicList(topic.groups)}</section>`:''}
  ${topic.entries.length?'<div class="lesson-stack" aria-label="Lecciones del tema"><p class="route-message" role="status">Cargando lecciones…</p></div>':''}
- ${!topic.groups.length&&!topic.entries.length?'<p class="empty">Las lecciones aparecerán cuando se publique este tema.</p>':''}
+ ${!topic.groups.length&&!topic.entries.length?'<p class="empty">Las lecciones aparecerán cuando se publique este tema.</p>':''}`}
  </div>`;
 }
 
 function lessonId(entry) {return 'leccion-'+(entry.asset?.id || entry.lesson.id);}
 function pendingKey(entry) {return user?.id+':'+entryKey(progressEntries(entry)[0]);}
-function actionLabel(entry) {return entryDone(entry) ? 'Desmarcar como completada' : 'Marcar como completada';}
-function lessonArticle(entry,blocks,assets) {
+function actionLabel(entry,grouped=false) {
+ if (grouped && entry.asset) return entryDone(entry) ? 'Desmarcar como visto' : 'Marcar como visto';
+ return entryDone(entry) ? 'Desmarcar como completada' : 'Marcar como completada';
+}
+function lessonArticle(entry,blocks,assets,grouped=false) {
  const id = lessonId(entry);
  const done = entryDone(entry);
  const video = entry.asset && (assets.has(entry.asset.key)
@@ -292,15 +353,16 @@ function lessonArticle(entry,blocks,assets) {
   : '<div class="video-placeholder">El recurso de este video no está disponible.</div>');
  const text = blocks.map(b=>blockHtml(b,assets,!!entry.asset)).join('');
  const subtitle = entry.lesson.subtitle?.trim();
- return `<article class="lesson-content" id="${esc(id)}" aria-labelledby="${esc(id)}-titulo">
+ const heading = grouped ? 'h3' : 'h2';
+ return `<article class="lesson-content${grouped?' lesson-resource':''}" id="${esc(id)}" aria-labelledby="${esc(id)}-titulo">
  <header class="lesson-title">
-  <div class="lesson-status"><p class="lesson-number">${entry.asset?'Lección '+entry.number:'Lectura'}</p>
-  <span class="lesson-done"${done?'':' hidden'}>${checkIcon()} Completada</span></div>
-  <h2 id="${esc(id)}-titulo" tabindex="-1">${esc(entry.title)}</h2>
+  <div class="lesson-status"><p class="lesson-number">${entry.asset?(grouped?'Video':'Lección '+entry.number):'Lectura'}</p>
+  <span class="lesson-done"${done?'':' hidden'}>${checkIcon()} ${grouped&&entry.asset?'Visto':'Completada'}</span></div>
+  <${heading} id="${esc(id)}-titulo" tabindex="-1">${esc(entry.title)}</${heading}>
  </header>
  ${video?`<div class="lesson-player" aria-label="Reproductor de la lección">${video}</div>`:''}
  <div class="lesson-material">${subtitle?`<p class="lesson-intro">${esc(subtitle)}</p>`:''}${text}</div>
- <footer class="lesson-footer"><button class="lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${checkIcon()} ${actionLabel(entry)}</button><p class="lesson-feedback" role="status"></p></footer>
+ <footer class="lesson-footer"><button class="lesson-complete${done?' completed':''}" type="button" data-done${pendingDone.has(pendingKey(entry))?' disabled':''}>${checkIcon()} ${actionLabel(entry,grouped)}</button><p class="lesson-feedback" role="status"></p></footer>
  </article>`;
 }
 function studyHtml(view) {
@@ -310,7 +372,9 @@ function studyHtml(view) {
 async function paintTopicLessons(view) {
  const stack = $('.lesson-stack');
  if (!stack || !view.topic) return;
- stack.innerHTML = '<p class="route-message" role="status">Cargando lecciones…</p>';
+ const plan = view.topic.plan;
+ stack.querySelector('.lesson-load-error')?.remove();
+ if (!plan) stack.innerHTML = '<p class="route-message" role="status">Cargando lecciones…</p>';
  try {
   const {blocks,assets} = await loadTopicContent(view.topic);
   if (studyView!==view || !stack.isConnected) return;
@@ -320,19 +384,34 @@ async function paintTopicLessons(view) {
    if (!related.has(id)) related.set(id,[]);
    related.get(id).push(entry);
   }
-  stack.innerHTML = view.topic.entries.map(entry=>{
+  const renderEntry = entry=>{
    const id = entry.lesson.id;
    const content = Catalog.context(blocks.get(id) || [],entry,related.get(id));
-   return lessonArticle(entry,content,assets.get(entry.lesson.course_id));
-  }).join('');
+   return lessonArticle(entry,content,assets.get(entry.lesson.course_id),!!plan);
+  };
+  if (plan) {
+   const units = new Map([...plan.units,...plan.published].map(unit=>[unit.folder,unit]));
+   for (const panel of stack.querySelectorAll('[data-plan-material]')) {
+    panel.innerHTML = units.get(panel.dataset.planMaterial).entries.map(renderEntry).join('');
+   }
+  } else {
+   stack.innerHTML = view.topic.entries.map(renderEntry).join('');
+  }
   if (view.entry) {
    const heading = document.getElementById(lessonId(view.entry)+'-titulo');
+   const details = heading?.closest('.study-unit details');
+   if (details) details.open=true;
    heading?.focus({preventScroll:true});
    heading?.closest('article')?.scrollIntoView({block:'start'});
   }
   prepareTopicMedia(view.topic,assets);
  } catch (error) {
-  if (studyView===view) stack.innerHTML = `<p class="route-message" role="alert">${esc(error.message)}</p><button type="button" class="secondary" data-retry>Reintentar</button>`;
+  if (studyView!==view) return;
+  const message = `<div class="lesson-load-error"><p class="route-message" role="alert">${esc(error.message)}</p><button type="button" class="secondary" data-retry>Reintentar</button></div>`;
+  if (plan) {
+   for (const panel of stack.querySelectorAll('[data-plan-material]')) panel.textContent='Material no disponible.';
+   stack.insertAdjacentHTML('afterbegin',message);
+  } else stack.innerHTML = message;
  }
 }
 
@@ -378,7 +457,7 @@ function refreshLessonAction(entry) {
  const done = entryDone(entry);
  article.querySelector('.lesson-done').hidden = !done;
  button.classList.toggle('completed',done);
- button.innerHTML = checkIcon() + ' ' + actionLabel(entry);
+ button.innerHTML = checkIcon() + ' ' + actionLabel(entry,article.classList.contains('lesson-resource'));
  button.disabled = pendingDone.has(pendingKey(entry));
 }
 function refreshTopicProgress() {
@@ -401,7 +480,7 @@ async function saveEntry(entry,article) {
   const target = group.find(item=>typeof lprog[item.lesson.id]?.positions?.erosVideos?.[item.asset?.id]==='boolean') || group[0];
   await queueProgressWrite(target,done,uid);
   saved = true;
-  message = done ? 'Lección completada.' : 'Quitaste la marca de completada.';
+  message = 'Avance guardado.';
  } catch (error) { message = 'No se guardó el avance. '+error.message; }
  finally {pendingDone.delete(token);}
  if (user?.id !== uid) return;

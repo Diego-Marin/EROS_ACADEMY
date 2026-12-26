@@ -16,35 +16,172 @@
           "topics": [],
           "cover": "",
           "desc": "Distingue lo que sientes de lo que ella expresa y practica cómo pasar de un saludo a una conversación.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "0-introduccion",
+          "lessonPlan": [
+            {
+              "folder": "01-ciencia-de-la-atraccion",
+              "title": "Ciencia de la atracción",
+              "titles": [
+                "La ciencia de la atracción"
+              ]
+            },
+            {
+              "folder": "02-creencias",
+              "title": "Creencias"
+            },
+            {
+              "folder": "03-miedos",
+              "title": "Miedos"
+            }
+          ]
         },
         {
           "slug": "despierta-tu-atractivo",
           "title": "Despierta tu atractivo",
           "topics": [],
           "layout": "video-list",
-          "desc": "Explora tu estilo, practica el humor y aprende a mostrar confianza incluso si eres reservado."
+          "desc": "Explora tu estilo, practica el humor y aprende a mostrar confianza incluso si eres reservado.",
+          "folder": "1-despierta-tu-atractivo",
+          "lessonPlan": [
+            {
+              "folder": "01-apariencia",
+              "title": "Apariencia"
+            },
+            {
+              "folder": "02-personalidad",
+              "title": "Personalidad"
+            },
+            {
+              "folder": "03-confianza",
+              "title": "Confianza"
+            },
+            {
+              "folder": "04-autoestima",
+              "title": "Autoestima"
+            }
+          ]
         },
         {
           "slug": "arte-de-seducir",
           "title": "El arte de seducir",
           "topics": [],
           "layout": "video-list",
-          "desc": "Del primer saludo a una invitación, aprende a coquetear, reconocer la reciprocidad y respetar el espacio de ambos."
+          "desc": "Del primer saludo a una invitación, aprende a coquetear, reconocer la reciprocidad y respetar el espacio de ambos.",
+          "folder": "2-arte-de-seducir",
+          "lessonPlan": [
+            {
+              "folder": "01-acercamiento",
+              "title": "Acercamiento",
+              "titles": [
+                "El primer acercamiento"
+              ]
+            },
+            {
+              "folder": "02-coqueteo",
+              "title": "Coqueteo",
+              "titles": [
+                "El arte de coquetear"
+              ]
+            },
+            {
+              "folder": "03-senales",
+              "title": "Señales",
+              "titles": [
+                "Cómo reconocer el interés mutuo"
+              ]
+            },
+            {
+              "folder": "04-contacto",
+              "title": "Contacto"
+            },
+            {
+              "folder": "05-consentimiento",
+              "title": "Consentimiento",
+              "titles": [
+                "Consentimiento sin dudas"
+              ]
+            }
+          ]
         },
         {
           "slug": "conquista-con-palabras",
           "title": "Conquista con palabras",
           "topics": [],
           "layout": "video-list",
-          "desc": "Escribe un perfil personal, retoma una conversación y propón una cita sin presionar por una respuesta."
+          "desc": "Escribe un perfil personal, retoma una conversación y propón una cita sin presionar por una respuesta.",
+          "folder": "3-conquista-con-palabras",
+          "lessonPlan": [
+            {
+              "folder": "01-perfil-digital",
+              "title": "Perfil digital",
+              "titles": [
+                "La primera impresión digital"
+              ]
+            },
+            {
+              "folder": "02-conversacion",
+              "title": "Conversación"
+            },
+            {
+              "folder": "03-primera-cita",
+              "title": "Primera cita"
+            },
+            {
+              "folder": "04-sexting",
+              "title": "Sexting",
+              "titles": [
+                "Guía esencial de sexting"
+              ]
+            }
+          ]
         },
         {
           "slug": "despierta-el-deseo",
           "title": "Despierta el deseo",
           "topics": [],
           "layout": "video-list",
-          "desc": "Habla de lo que deseas, aprende a escuchar las preferencias de ambos y cambia de plan cuando haga falta."
+          "desc": "Habla de lo que deseas, aprende a escuchar las preferencias de ambos y cambia de plan cuando haga falta.",
+          "folder": "4-despierta-el-deseo",
+          "lessonPlan": [
+            {
+              "folder": "01-intimidad",
+              "title": "Intimidad"
+            },
+            {
+              "folder": "02-anticipacion",
+              "title": "Anticipacion"
+            },
+            {
+              "folder": "03-comunicacion-sexual",
+              "title": "Comunicación sexual"
+            }
+          ]
+        },
+        {
+          "slug": "domina-tus-emociones",
+          "title": "Domina tus emociones",
+          "topics": [],
+          "desc": "Explora el apego, el rechazo y los límites afectivos.",
+          "folder": "5-domina-tus-emociones",
+          "lessonPlan": [
+            {
+              "folder": "01-apego",
+              "title": "Apego"
+            },
+            {
+              "folder": "02-rechazo",
+              "title": "Rechazo"
+            },
+            {
+              "folder": "03-idealizacion",
+              "title": "Idealización"
+            },
+            {
+              "folder": "04-dependencia-emocional",
+              "title": "Dependencia emocional"
+            }
+          ]
         },
         {
           "slug": "individualidad-y-perspectiva-femenina",
@@ -52,7 +189,22 @@
           "cover": "assets/psicologia.jpg",
           "topics": [],
           "desc": "Explora la rutina en pareja, el apego, los encuentros casuales y cómo dejar de esperar una respuesta.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "6-bonus",
+          "lessonPlan": [
+            {
+              "folder": "01-entrevistas",
+              "title": "Entrevistas"
+            },
+            {
+              "folder": "02-experiencias",
+              "title": "Experiencias"
+            },
+            {
+              "folder": "03-contenido-complementario",
+              "title": "Contenido complementario"
+            }
+          ]
         }
       ],
       "courseCategory": "Seducción"
@@ -69,16 +221,30 @@
           "slug": "introduccion-al-placer",
           "topics": [],
           "cover": "",
-          "desc": "Distingue entre disfrutar y cumplir una expectativa. Practica cómo preguntar sin convertir el encuentro en una evaluación.",
-          "layout": "video-list"
-        },
-        {
-          "title": "Anatomía del placer",
-          "slug": "anatomia-del-placer",
-          "cover": "assets/manos.webp",
+          "desc": "Conoce la anatomía, el deseo, la excitación y el orgasmo.",
           "layout": "video-list",
-          "topics": [],
-          "desc": "Aprende a distinguir vulva, vagina y clítoris y a separar lo que sabes del cuerpo de lo que solo ella puede contarte."
+          "folder": "0-introduccion",
+          "lessonPlan": [
+            {
+              "folder": "01-anatomia",
+              "title": "Anatomía"
+            },
+            {
+              "folder": "02-deseo",
+              "title": "Deseo"
+            },
+            {
+              "folder": "03-excitacion",
+              "title": "Excitación"
+            },
+            {
+              "folder": "04-orgasmo",
+              "title": "Orgasmo"
+            }
+          ],
+          "aliases": [
+            "anatomia-del-placer"
+          ]
         },
         {
           "title": "Juego previo",
@@ -89,7 +255,26 @@
           "topics": [],
           "cover": "assets/previo.jpg",
           "desc": "Desde una invitación hasta un beso, practica cómo expresar ganas, escuchar una preferencia y aceptar un cambio de plan.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "1-juego-previo",
+          "lessonPlan": [
+            {
+              "folder": "01-besos",
+              "title": "Besos"
+            },
+            {
+              "folder": "02-caricias",
+              "title": "Caricias"
+            },
+            {
+              "folder": "03-zonas-erogenas",
+              "title": "Zonas erógenas"
+            },
+            {
+              "folder": "04-masajes",
+              "title": "Masajes"
+            }
+          ]
         },
         {
           "title": "Sexo oral",
@@ -101,7 +286,26 @@
           "topics": [],
           "cover": "",
           "desc": "Hablen de comodidad, protección y pausas antes de explorar las variantes que les interesen a ambos.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "2-sexo-oral",
+          "lessonPlan": [
+            {
+              "folder": "01-fundamentos",
+              "title": "Fundamentos"
+            },
+            {
+              "folder": "02-sensibilidad",
+              "title": "Sensibilidad"
+            },
+            {
+              "folder": "03-ritmo",
+              "title": "Ritmo"
+            },
+            {
+              "folder": "04-variaciones",
+              "title": "Variaciones"
+            }
+          ]
         },
         {
           "cover": "assets/tecnicas.webp",
@@ -109,7 +313,45 @@
           "title": "Técnicas del tacto",
           "desc": "Compara ritmo, presión y continuidad. Recorre doce formas de entender el tacto y aprende a responder a una indicación.",
           "topics": [],
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "3-tecnicas-del-tacto",
+          "lessonPlan": [
+            {
+              "folder": "01-fundamentos",
+              "title": "Fundamentos"
+            },
+            {
+              "folder": "02-contacto-externo",
+              "title": "Contacto externo"
+            },
+            {
+              "folder": "03-ritmo",
+              "title": "Ritmo"
+            },
+            {
+              "folder": "04-edging",
+              "title": "Edging"
+            },
+            {
+              "folder": "05-shallowing",
+              "title": "Contacto cerca de la entrada",
+              "titles": [
+                "Shallowing"
+              ]
+            },
+            {
+              "folder": "06-sensibilidad-interna",
+              "title": "Sensibilidad interna"
+            },
+            {
+              "folder": "07-punto-g",
+              "title": "Punto G"
+            },
+            {
+              "folder": "08-combinaciones",
+              "title": "Combinaciones"
+            }
+          ]
         },
         {
           "title": "Posiciones y técnicas",
@@ -122,7 +364,37 @@
           "topics": [],
           "cover": "",
           "desc": "Elige una postura según el apoyo, la movilidad y la cercanía que buscan. Aprende a cambiarla sin perder la comunicación.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "4-posiciones-y-tecnicas",
+          "lessonPlan": [
+            {
+              "folder": "01-fundamentos",
+              "title": "Fundamentos"
+            },
+            {
+              "folder": "02-frente-a-frente",
+              "title": "Frente a frente"
+            },
+            {
+              "folder": "03-ella-arriba",
+              "title": "Ella arriba"
+            },
+            {
+              "folder": "04-sentados",
+              "title": "Sentados"
+            },
+            {
+              "folder": "05-desde-atras",
+              "title": "Desde atras"
+            },
+            {
+              "folder": "06-pairing",
+              "title": "Estimulación combinada durante la penetración",
+              "titles": [
+                "Pairing"
+              ]
+            }
+          ]
         },
         {
           "title": "Después del sexo",
@@ -130,7 +402,22 @@
           "topics": [],
           "cover": "",
           "desc": "Descubre cómo pedir compañía o espacio y cómo hablar después sobre lo que les gustaría repetir.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "5-despues-del-sexo",
+          "lessonPlan": [
+            {
+              "folder": "01-cuidado",
+              "title": "Cuidado"
+            },
+            {
+              "folder": "02-vinculo",
+              "title": "Vínculo"
+            },
+            {
+              "folder": "03-comunicacion",
+              "title": "Comunicación"
+            }
+          ]
         },
         {
           "title": "Bonus",
@@ -138,7 +425,22 @@
           "topics": [],
           "cover": "",
           "desc": "Explora a tu ritmo temas opcionales sobre autoconocimiento, expectativas, acuerdos y experiencias diversas.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "6-bonus",
+          "lessonPlan": [
+            {
+              "folder": "01-experiencias",
+              "title": "Experiencias"
+            },
+            {
+              "folder": "02-juguetes",
+              "title": "Juguetes"
+            },
+            {
+              "folder": "03-otras-practicas",
+              "title": "Otras prácticas"
+            }
+          ]
         }
       ],
       "courseCategory": "Seducción"
@@ -156,7 +458,22 @@
           "topics": [],
           "cover": "",
           "desc": "Punto de partida del área.",
-          "layout": "video-list"
+          "layout": "video-list",
+          "folder": "0-introduccion",
+          "lessonPlan": [
+            {
+              "folder": "01-respuesta-sexual-masculina",
+              "title": "Respuesta sexual masculina"
+            },
+            {
+              "folder": "02-expectativas",
+              "title": "Expectativas"
+            },
+            {
+              "folder": "03-ansiedad",
+              "title": "Ansiedad"
+            }
+          ]
         },
         {
           "title": "Erecciones a tu medida",
@@ -166,7 +483,22 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Fisiología eréctil y hábitos que la favorecen."
+          "desc": "Fisiología eréctil y hábitos que la favorecen.",
+          "folder": "1-erecciones-a-tu-medida",
+          "lessonPlan": [
+            {
+              "folder": "01-fisiologia",
+              "title": "Fisiología"
+            },
+            {
+              "folder": "02-habitos",
+              "title": "Hábitos"
+            },
+            {
+              "folder": "03-salud-cardiovascular",
+              "title": "Salud cardiovascular"
+            }
+          ]
         },
         {
           "title": "Durar más",
@@ -176,7 +508,26 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Control eyaculatorio y manejo de la presión."
+          "desc": "Control eyaculatorio y manejo de la presión.",
+          "folder": "2-durar-mas",
+          "lessonPlan": [
+            {
+              "folder": "01-excitacion",
+              "title": "Excitación"
+            },
+            {
+              "folder": "02-respiracion",
+              "title": "Respiración"
+            },
+            {
+              "folder": "03-autocontrol",
+              "title": "Autocontrol"
+            },
+            {
+              "folder": "04-practicas",
+              "title": "Prácticas"
+            }
+          ]
         },
         {
           "title": "Ejercicios de Kegel",
@@ -186,7 +537,26 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Suelo pélvico: coordinación y práctica."
+          "desc": "Suelo pélvico: coordinación y práctica.",
+          "folder": "3-ejercicios-kegel",
+          "lessonPlan": [
+            {
+              "folder": "01-anatomia",
+              "title": "Anatomía"
+            },
+            {
+              "folder": "02-contraccion",
+              "title": "Contracción"
+            },
+            {
+              "folder": "03-relajacion",
+              "title": "Relajación"
+            },
+            {
+              "folder": "04-rutinas",
+              "title": "Rutinas"
+            }
+          ]
         },
         {
           "title": "Bonus",
@@ -197,7 +567,22 @@
           ],
           "topics": [],
           "cover": "",
-          "desc": "Material complementario del área."
+          "desc": "Material complementario del área.",
+          "folder": "4-bonus",
+          "lessonPlan": [
+            {
+              "folder": "01-autoestima-corporal",
+              "title": "Autoestima corporal"
+            },
+            {
+              "folder": "02-mitos",
+              "title": "Mitos"
+            },
+            {
+              "folder": "03-experiencias",
+              "title": "Experiencias"
+            }
+          ]
         }
       ],
       "courseCategory": "Seducción"

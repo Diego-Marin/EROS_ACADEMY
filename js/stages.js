@@ -15,6 +15,9 @@ function configureAcademy(doc){
   if(!t||!validSlug(t.slug)||!nonempty(t.title))throw Error('Tema inválido en '+id);
   if(t.aliases!==undefined&&(!Array.isArray(t.aliases)||!t.aliases.every(validSlug)))throw Error('aliases inválidos: '+t.slug);
   if(t.topics!==undefined&&!Array.isArray(t.topics))throw Error('topics inválidos: '+t.slug);
+  if(t.lessonPlan!==undefined&&(!Array.isArray(t.lessonPlan)||!t.lessonPlan.every(l=>
+   l&&validSlug(l.folder)&&nonempty(l.title)&&(l.titles===undefined||Array.isArray(l.titles)&&l.titles.every(nonempty))
+  )||new Set(t.lessonPlan.map(l=>l.folder)).size!==t.lessonPlan.length))throw Error('Lecciones inválidas: '+t.slug);
   for(const k of new Set([t.slug,...(t.aliases||[])])){if(aliases[k])throw Error('Slug/alias repetido: '+k);aliases[k]=[id,t.slug];}
   const n={...t,area:id,parent,topics:[],children:[],cover:nonempty(t.cover)?t.cover.trim():''}; index[t.slug]=n;
   for(const x of t.topics||[]){if(nonempty(x))n.topics.push(x);else if(x&&typeof x==='object'&&!Array.isArray(x))n.children.push(node(x,id,t.slug));else throw Error('topics inválidos: '+t.slug);}
@@ -28,7 +31,7 @@ function configureAcademy(doc){
 }
 async function loadAcademy(){
  render();
- try{const r=await fetch('academia.json?v=476',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
+ try{const r=await fetch('academia.json?v=480',{cache:'no-store'});if(!r.ok)throw Error('No se pudo leer academia.json (HTTP '+r.status+').');configureAcademy(await r.json());academyState='ready';syncRoute();}
  catch(e){academyState='error';academyError=e.message;render();}
 }
 const courseTopic = c => {const p=TOPIC_ALIASES[c.slug];return p?TOPIC_INDEX[p[1]]:null;};
@@ -87,13 +90,15 @@ function navHtml(active) {
 
 function courseCover(stage) {
  const st = stageStats(stage.id);
- const topics = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t)).length + inStage(stage.id).filter(c=>!courseTopic(c)).length;
+ const plan = (STUDY_PLAN[stage.id] || []).filter(t=>!hiddenTopic(t));
+ const topics = plan.length + inStage(stage.id).filter(c=>!courseTopic(c)).length;
+ const lessons = plan.reduce((total,topic)=>total+(topic.lessonPlan?.length || 0),0);
  return `<article>
  <a class="home-feature course-cover" href="#s${esc(stage.id)}" data-palette="${esc(stage.id)}" aria-label="Curso ${stage.number}. Ver temario de ${esc(stage.title)}">
  <div class="feature-copy">
   <p class="course-number">Curso ${stage.number}</p>
   <h2>${esc(stage.title)}</h2>
-  <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${st.t?`${st.t} ${st.t===1?'lección':'lecciones'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% completado`:''}</p>
+  <p class="feature-topic">${topics} ${topics===1?'tema':'temas'} <span aria-hidden="true">·</span> ${lessons?`${lessons} ${lessons===1?'lección':'lecciones'}`:st.t?`${st.t} ${st.t===1?'video':'videos'}`:'Próximamente'}${st.d?` <span aria-hidden="true">·</span> ${percent(st)}% de los videos vistos`:''}</p>
   <span class="feature-action" aria-hidden="true">${lessonIcon()} <span>Ver temario</span></span>
  </div></a></article>`;
 }
