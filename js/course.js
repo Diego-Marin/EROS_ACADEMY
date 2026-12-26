@@ -204,18 +204,24 @@ function planUnits(plan,entries) {
  const units = plan.map(lesson=>({...lesson,entries:[]}));
  const byName = new Map();
  const published = new Map();
+ const byVideo = new Map(units.flatMap(unit=>(unit.videos || []).map(key=>[key,unit])));
  for (const unit of units) {
   for (const key of [unit.folder,unit.title,...(unit.titles || [])].map(lessonName)) byName.set(key,unit);
  }
  for (const entry of entries) {
   const lesson = entry.lesson;
-  const match = byName.get(lessonName(lesson.key)) || byName.get(lessonName(lesson.title));
+  const match = byVideo.get(entry.asset?.key) || byName.get(lessonName(lesson.key)) || byName.get(lessonName(lesson.title));
   if (match) {
    match.entries.push(entry);
   } else {
    if (!published.has(lesson.id)) published.set(lesson.id,{folder:'publicada-'+lesson.id,title:lesson.title,entries:[]});
    published.get(lesson.id).entries.push(entry);
   }
+ }
+ // Dentro de cada lección, respeta el orden de la lista videos.
+ for (const unit of units) if (unit.videos) {
+  const at = entry=>{const i=unit.videos.indexOf(entry.asset?.key);return i<0?unit.videos.length:i;};
+  unit.entries.sort((a,b)=>at(a)-at(b));
  }
  return {units,published:[...published.values()]};
 }
@@ -224,6 +230,7 @@ function studyTopic(topic) {
  const entries = topicCourses(topic).flatMap(courseEntries);
  return {
   title:topic.title,desc:topic.desc,href:topicHref(topic),
+  area:topic.area,step:topic.step,goal:topic.goal,challenge:topic.challenge,
   groups,entries,allEntries:[...entries,...groups.flatMap(t=>t.allEntries)],outline:topic.topics,
   plan:topic.lessonPlan?.length ? planUnits(topic.lessonPlan,entries) : null
  };
@@ -267,7 +274,9 @@ function topicCard(topic) {
    ? `<span>${lessonIcon()} ${readings} ${readings===1?'lectura':'lecturas'}</span>`
    : '<span>Próximamente</span>';
  return `<li><a class="topic-cover${complete?' is-complete':''}" href="${esc(topic.href)}">
+ ${topic.step?`<p class="path-step">Paso ${topic.step}</p>`:''}
  <h3>${esc(topic.title)}</h3>
+ ${topic.goal?`<p class="path-goal">${esc(topic.goal)}</p>`:''}
  <div class="topic-cover-meta">${meta}</div>
  ${stats.t?`<div class="topic-cover-progress" aria-label="Avance de videos"><span class="topic-cover-track" aria-hidden="true"><span style="width:${percent(stats)}%"></span></span><b>${percent(stats)}%</b></div>`:''}
  </a></li>`;
@@ -317,6 +326,7 @@ function plannedTopicHtml(topic) {
  return `<header class="topic-heading">
   <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
   <p>${topic.plan.units.length} ${topic.plan.units.length===1?'lección':'lecciones'}</p>
+  ${topic.goal?`<p class="path-goal">Paso ${topic.step}. ${esc(topic.goal)}</p>`:''}
  </header>
  <div class="lesson-stack planned-lessons" aria-label="Lecciones del tema">
   <ol class="unit-list">${topic.plan.units.map((unit,index)=>planUnitHtml(unit,String(index+1).padStart(2,'0'))).join('')}</ol>
@@ -324,7 +334,16 @@ function plannedTopicHtml(topic) {
    <h2 id="publishedTitle">Material publicado</h2>
    <ul class="unit-list">${topic.plan.published.map(unit=>planUnitHtml(unit)).join('')}</ul>
   </section>`:''}
- </div>`;
+ </div>${pathFooter(topic)}`;
+}
+// Reto del paso y enlace al siguiente. Es una guía: no bloquea nada.
+function pathFooter(topic) {
+ if (!topic.step) return '';
+ const next = (STUDY_PLAN[topic.area] || []).find(t=>t.step===topic.step+1 && !hiddenTopic(t));
+ return `<section class="path-next">
+  ${topic.challenge?`<h2>Reto práctico</h2><p>${esc(topic.challenge)}</p>`:''}
+  ${next?`<a class="secondary" href="${esc(topicHref(next))}">Siguiente paso: ${esc(next.title)}</a>`:''}
+ </section>`;
 }
 
 function topicPage({stage,topic,missingLesson}) {

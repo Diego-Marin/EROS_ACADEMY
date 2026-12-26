@@ -456,3 +456,9 @@ input,textarea {background:#120e12;border:1px solid #4e3848;border-radius:8px;co
 .secondary:hover,.pbar select:hover,.pbar .eros-cinema-button:hover,.lesson-complete:hover {background:#372e48;border-color:var(--accent)}
 .trail-separator {color:#9d91ae}
 input,textarea {background:#15111d;border-color:#554969}
+
+/* Camino por pasos */
+.path-step{margin:0 0 4px;font-size:.85rem;opacity:.7}
+.path-goal{margin:6px 0;line-height:1.5;opacity:.85}
+.path-next{margin-top:32px;padding-top:20px;border-top:1px solid currentColor}
+.path-next a{display:inline-block;margin-top:8px;text-decoration:none}

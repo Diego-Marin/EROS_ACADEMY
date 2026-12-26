@@ -20,28 +20,58 @@
           "folder": "0-introduccion",
           "lessonPlan": [
             {
-              "folder": "01-ciencia-de-la-atraccion",
-              "title": "Ciencia de la atracción",
-              "titles": [
-                "La ciencia de la atracción",
-                "leccion-08"
+              "folder": "01-empieza-aqui",
+              "title": "Empieza aqui",
+              "titles": [],
+              "videos": [
+                "curso-1-2",
+                "curso-1-3",
+                "curso-2-1",
+                "curso-2-5"
               ]
             },
             {
-              "folder": "02-creencias",
+              "folder": "02-ciencia-de-la-atraccion",
+              "title": "Ciencia de la atraccion",
+              "titles": [],
+              "videos": [
+                "leccion-08-video"
+              ]
+            },
+            {
+              "folder": "03-creencias",
               "title": "Creencias",
               "titles": [
                 "creencias-en-la-practica"
+              ],
+              "videos": [
+                "curso-1",
+                "creencias-limitantes-a-las-mujeres-no-les-gusta-el-sexo-video",
+                "creencias-limitantes-no-hay-que-mostrar-la-sexualidad-video",
+                "creencias-limitantes-ella-no-tiene-que-notar-que-estas-inter-video",
+                "creencias-limitantes-lo-que-es-facil-nadie-lo-quiere-video",
+                "creencias-limitantes-hay-que-huir-de-la-zona-de-amigos-video",
+                "creencias-limitantes-si-antes-no-le-he-dicho-nada-ahora-qued-video",
+                "curso-8",
+                "curso-10",
+                "eres-sexual-aceptalo-video"
               ]
             },
             {
-              "folder": "03-miedos",
-              "title": "Miedos",
+              "folder": "04-miedos-e-intencion",
+              "title": "Miedos e intencion",
               "titles": [
                 "miedos-al-acercarte"
+              ],
+              "videos": [
+                "curso-12",
+                "curso-13"
               ]
             }
-          ]
+          ],
+          "step": 1,
+          "goal": "Entiende qué es ligar, con qué intención lo haces y qué te frena.",
+          "challenge": "Escribe una creencia que te limita y una forma de ponerla a prueba."
         },
         {
           "slug": "despierta-tu-atractivo",
@@ -52,36 +82,46 @@
           "folder": "1-despierta-tu-atractivo",
           "lessonPlan": [
             {
-              "folder": "01-apariencia",
-              "title": "Apariencia",
-              "titles": [
-                "leccion-01"
-              ]
-            },
-            {
-              "folder": "02-personalidad",
-              "title": "Personalidad",
-              "titles": [
-                "decir-lo-que-piensas"
-              ]
-            },
-            {
-              "folder": "03-confianza",
-              "title": "Confianza",
+              "folder": "01-actitud",
+              "title": "Actitud",
               "titles": [
                 "leccion-06",
-                "leccion-07",
-                "leccion-09"
+                "leccion-08"
+              ],
+              "videos": [
+                "actitud-video",
+                "leccion-01-video",
+                "curso-1-2-1"
               ]
             },
             {
-              "folder": "04-autoestima",
-              "title": "Autoestima",
+              "folder": "02-autenticidad-y-confianza",
+              "title": "Autenticidad y confianza",
               "titles": [
-                "leccion-08"
+                "leccion-09"
+              ],
+              "videos": [
+                "la-trampa-del-buen-chico-video",
+                "cuando-quieres-gustar-video",
+                "opinion-propia-video",
+                "reconoces-lo-que-aportas-video",
+                "curso-4-4"
+              ]
+            },
+            {
+              "folder": "03-energia-sexual",
+              "title": "Energia sexual",
+              "titles": [],
+              "videos": [
+                "la-sexualidad-parte-1-video",
+                "la-sexualidad-parte-2-video",
+                "conecta-con-tu-energia-sexual-video"
               ]
             }
-          ]
+          ],
+          "step": 2,
+          "goal": "Gana seguridad y muestra quién eres.",
+          "challenge": "Escoge una cosa de tu apariencia o de tu trato y trabájala durante una semana."
         },
         {
           "slug": "arte-de-seducir",
@@ -92,46 +132,79 @@
           "folder": "2-arte-de-seducir",
           "lessonPlan": [
             {
-              "folder": "01-acercamiento",
-              "title": "Acercamiento",
-              "titles": [
-                "El primer acercamiento",
-                "leccion-01"
+              "folder": "01-antes-de-acercarte",
+              "title": "Antes de acercarte",
+              "titles": [],
+              "videos": [
+                "leccion-01-video",
+                "curso-2-2",
+                "cuando-es-el-momento-perfecto-video",
+                "excusas-del-momento-perfecto-video",
+                "como-relajarte-en-la-practica-video",
+                "aprende-a-jugar-video",
+                "el-rechazo-video",
+                "curso-3"
               ]
             },
             {
-              "folder": "02-coqueteo",
+              "folder": "02-las-tres-fases",
+              "title": "Las tres fases",
+              "titles": [],
+              "videos": [
+                "curso-3-1",
+                "curso-3-2",
+                "curso-3-3",
+                "como-no-jugartela-en-la-escalada-video"
+              ]
+            },
+            {
+              "folder": "03-fase-impersonal",
+              "title": "Fase impersonal",
+              "titles": [],
+              "videos": [
+                "curso-4-1",
+                "curso-4-3",
+                "curso-4-6",
+                "no-contacto-fisico-video",
+                "curso-4-12"
+              ]
+            },
+            {
+              "folder": "04-fase-personal",
+              "title": "Fase personal",
+              "titles": [],
+              "videos": [
+                "curso-5-1",
+                "curso-5-3",
+                "curso-5-4",
+                "curso-5-8"
+              ]
+            },
+            {
+              "folder": "05-coqueteo",
               "title": "Coqueteo",
-              "titles": [
-                "El arte de coquetear",
-                "leccion-05",
-                "leccion-03"
+              "titles": [],
+              "videos": [
+                "leccion-05-video",
+                "leccion-03-video",
+                "actitud-que-subcomunica-video"
               ]
             },
             {
-              "folder": "03-senales",
-              "title": "Señales",
-              "titles": [
-                "Cómo reconocer el interés mutuo",
-                "leccion-04"
-              ]
-            },
-            {
-              "folder": "04-contacto",
-              "title": "Contacto",
+              "folder": "06-consentimiento-y-contacto",
+              "title": "Consentimiento y contacto",
               "titles": [
                 "contacto-con-acuerdo"
-              ]
-            },
-            {
-              "folder": "05-consentimiento",
-              "title": "Consentimiento",
-              "titles": [
-                "Consentimiento sin dudas",
-                "leccion-02"
+              ],
+              "videos": [
+                "leccion-02-video",
+                "el-contacto-que-habla-video"
               ]
             }
-          ]
+          ],
+          "step": 3,
+          "goal": "Acércate, coquetea y reconoce si el interés es mutuo.",
+          "challenge": "Inicia una charla sin buscar nada más que conversar y observa cómo responde."
         },
         {
           "slug": "conquista-con-palabras",
@@ -142,37 +215,55 @@
           "folder": "3-conquista-con-palabras",
           "lessonPlan": [
             {
-              "folder": "01-perfil-digital",
-              "title": "Perfil digital",
-              "titles": [
-                "La primera impresión digital",
-                "leccion-01",
-                "leccion-05"
+              "folder": "01-expresar-lo-que-sientes",
+              "title": "Expresar lo que sientes",
+              "titles": [],
+              "videos": [
+                "aprende-a-expresarte-video",
+                "tu-objetivo-real-video",
+                "como-se-lo-tomara-ella-video",
+                "responsabilizate-de-lo-que-te-pasa-no-te-declares-video",
+                "como-declararse-a-la-persona-que-te-gusta-video",
+                "como-declararte-a-una-chica-video",
+                "por-que-no-decir-me-gustas-video"
               ]
             },
             {
-              "folder": "02-conversacion",
-              "title": "Conversación",
+              "folder": "02-perfil-y-apps",
+              "title": "Perfil y apps",
               "titles": [
+                "leccion-05",
                 "leccion-02"
+              ],
+              "videos": [
+                "leccion-01-video"
               ]
             },
             {
-              "folder": "03-primera-cita",
-              "title": "Primera cita",
+              "folder": "03-citas",
+              "title": "Citas",
               "titles": [
                 "primera-cita-en-persona"
+              ],
+              "videos": [
+                "como-pedir-una-cita-video",
+                "donde-ir-en-una-primera-cita-video",
+                "consejos-importantes-para-una-cita-video",
+                "como-insistir-sin-ser-pesado-video"
               ]
             },
             {
               "folder": "04-sexting",
               "title": "Sexting",
-              "titles": [
-                "Guía esencial de sexting",
-                "leccion-04"
+              "titles": [],
+              "videos": [
+                "leccion-04-video"
               ]
             }
-          ]
+          ],
+          "step": 4,
+          "goal": "Sostén la conversación y propón una cita sin presionar.",
+          "challenge": "Haz una invitación concreta y acepta con calma cualquier respuesta."
         },
         {
           "slug": "despierta-el-deseo",
@@ -183,29 +274,45 @@
           "folder": "4-despierta-el-deseo",
           "lessonPlan": [
             {
-              "folder": "01-intimidad",
-              "title": "Intimidad",
-              "titles": [
-                "leccion-01"
+              "folder": "01-entender-el-deseo",
+              "title": "Entender el deseo",
+              "titles": [],
+              "videos": [
+                "leccion-01-video",
+                "por-que-es-importante-demostrar-tu-interes-sexual-video",
+                "leccion-04-video",
+                "leccion-03-video"
               ]
             },
             {
-              "folder": "02-anticipacion",
-              "title": "Anticipación",
-              "titles": [
-                "leccion-02",
-                "leccion-04",
-                "leccion-05"
+              "folder": "02-sexualizar-con-respeto",
+              "title": "Sexualizar con respeto",
+              "titles": [],
+              "videos": [
+                "introduccion-video",
+                "la-sexualizacion-verbal-video",
+                "herramienta-crea-tension-sexual-video",
+                "calibrar-la-intensidad-video",
+                "tension-y-distension-video",
+                "leccion-02-video"
               ]
             },
             {
-              "folder": "03-comunicacion-sexual",
-              "title": "Comunicación sexual",
-              "titles": [
-                "leccion-03"
+              "folder": "03-fase-intimidad",
+              "title": "Fase intimidad",
+              "titles": [],
+              "videos": [
+                "curso-6-1",
+                "curso-6-3",
+                "curso-6-5",
+                "curso-6-9",
+                "curso-7-1"
               ]
             }
-          ]
+          ],
+          "step": 5,
+          "goal": "Hablen de lo que desean y avancen solo si ambos quieren.",
+          "challenge": "Haz una pregunta sobre lo que ella prefiere y ajusta tu plan a la respuesta."
         },
         {
           "slug": "domina-tus-emociones",
@@ -215,34 +322,109 @@
           "folder": "5-domina-tus-emociones",
           "lessonPlan": [
             {
-              "folder": "01-apego",
-              "title": "Apego",
+              "folder": "01-idealizacion-y-necesidad",
+              "title": "Idealizacion y necesidad",
               "titles": [
-                "apego"
-              ]
-            },
-            {
-              "folder": "02-rechazo",
-              "title": "Rechazo",
-              "titles": [
+                "apego",
                 "rechazo"
+              ],
+              "videos": [
+                "la-actitud-que-te-alejara-de-ella-video",
+                "idealizacion-video",
+                "vida-propia-video",
+                "pongamos-los-pies-en-la-tierra-video"
               ]
             },
             {
-              "folder": "03-idealizacion",
-              "title": "Idealización",
-              "titles": [
-                "idealizacion"
+              "folder": "02-entender-las-heridas",
+              "title": "Entender las heridas",
+              "titles": [],
+              "videos": [
+                "bienvenida-video",
+                "antes-de-empezar-video",
+                "introduccion-video",
+                "de-donde-viene-el-miedo-video",
+                "introduccion-a-las-heridas-emocionales-video",
+                "tipos-de-heridas-video",
+                "como-nos-limitan-en-la-vida-video",
+                "cual-es-mi-mascara-video",
+                "que-son-las-creencias-video",
+                "tecnica-del-porque-video"
               ]
             },
             {
-              "folder": "04-dependencia-emocional",
-              "title": "Dependencia emocional",
-              "titles": [
-                "dependencia-emocional"
+              "folder": "03-herida-rechazo",
+              "title": "Herida rechazo",
+              "titles": [],
+              "videos": [
+                "herida-de-rechazo-como-se-ha-creado-video",
+                "herida-de-rechazo-personalidad-y-comportamientos-video",
+                "como-cambiar-de-creencias-i-video",
+                "como-cambiar-de-creencias-ii-video",
+                "herida-de-rechazo-ponte-luz-y-tu-video",
+                "superar-el-rechazo-video"
+              ]
+            },
+            {
+              "folder": "04-herida-humillacion",
+              "title": "Herida humillacion",
+              "titles": [],
+              "videos": [
+                "herida-de-humillacion-como-se-ha-creado-video",
+                "herida-de-humillacion-personalidad-y-comportamientos-video",
+                "creencias-de-humillacion-video",
+                "superar-la-humillacion-video"
+              ]
+            },
+            {
+              "folder": "05-herida-abandono",
+              "title": "Herida abandono",
+              "titles": [],
+              "videos": [
+                "abandono-como-se-ha-creado-video",
+                "abandono-personalidad-y-comportamientos-video",
+                "creencias-de-abandono-video",
+                "superar-el-abandono-video"
+              ]
+            },
+            {
+              "folder": "06-herida-traicion",
+              "title": "Herida traicion",
+              "titles": [],
+              "videos": [
+                "herida-de-traicion-como-se-ha-creado-video",
+                "personalidad-y-comportamientos-2-video",
+                "creencias-de-traicion-video",
+                "superar-la-traicion-video"
+              ]
+            },
+            {
+              "folder": "07-herida-injusticia",
+              "title": "Herida injusticia",
+              "titles": [],
+              "videos": [
+                "como-se-ha-creado-video",
+                "personalidad-y-comportamientos-video",
+                "creencias-de-injusticia-video",
+                "superar-la-injusticia-video"
+              ]
+            },
+            {
+              "folder": "08-cierre-y-practica",
+              "title": "Cierre y practica",
+              "titles": [],
+              "videos": [
+                "cambiando-comportamientos-video",
+                "visualizacion-cambio-de-creencias-solo-audio-video",
+                "que-hacer-con-esta-informacion-video",
+                "paciencia-y-crecimiento-video",
+                "reflexiones-finales-video"
               ]
             }
-          ]
+          ],
+          "step": 6,
+          "goal": "Disfruta el vínculo sin perder tu vida ni tus límites.",
+          "challenge": "Reserva esta semana un plan que sea solo tuyo."
         },
         {
           "slug": "individualidad-y-perspectiva-femenina",
@@ -254,21 +436,28 @@
           "folder": "6-bonus",
           "lessonPlan": [
             {
-              "folder": "01-entrevistas",
-              "title": "Entrevistas"
-            },
-            {
-              "folder": "02-experiencias",
-              "title": "Experiencias",
-              "titles": [
-                "leccion-02"
+              "folder": "01-zona-de-amigos",
+              "title": "Zona de amigos",
+              "titles": [],
+              "videos": [
+                "amigo-vs-seductor-video",
+                "como-se-si-estoy-en-la-zona-de-amigos-video",
+                "por-que-te-pone-en-la-zona-de-amigos-video",
+                "que-zonas-de-amigos-hay-video",
+                "como-cambiar-de-nivel-de-3-a-1-video",
+                "ya-estoy-en-la-zona-de-amigos-que-hago-video",
+                "como-gestionar-a-los-amigos-con-derecho-a-roce-q-a-video"
               ]
             },
             {
-              "folder": "03-contenido-complementario",
-              "title": "Contenido complementario",
-              "titles": [
-                "l-psicologia-atraccion"
+              "folder": "02-relacion",
+              "title": "Relacion",
+              "titles": [],
+              "videos": [
+                "l-psicologia-atraccion-video",
+                "curso-2",
+                "masterclass-4-actitudes-que-tener-con-cualquier-mujer-video",
+                "curso-7-2"
               ]
             }
           ]
