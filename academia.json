@@ -23,16 +23,23 @@
               "folder": "01-ciencia-de-la-atraccion",
               "title": "Ciencia de la atracción",
               "titles": [
-                "La ciencia de la atracción"
+                "La ciencia de la atracción",
+                "leccion-08"
               ]
             },
             {
               "folder": "02-creencias",
-              "title": "Creencias"
+              "title": "Creencias",
+              "titles": [
+                "creencias-en-la-practica"
+              ]
             },
             {
               "folder": "03-miedos",
-              "title": "Miedos"
+              "title": "Miedos",
+              "titles": [
+                "miedos-al-acercarte"
+              ]
             }
           ]
         },
@@ -46,19 +53,33 @@
           "lessonPlan": [
             {
               "folder": "01-apariencia",
-              "title": "Apariencia"
+              "title": "Apariencia",
+              "titles": [
+                "leccion-01"
+              ]
             },
             {
               "folder": "02-personalidad",
-              "title": "Personalidad"
+              "title": "Personalidad",
+              "titles": [
+                "decir-lo-que-piensas"
+              ]
             },
             {
               "folder": "03-confianza",
-              "title": "Confianza"
+              "title": "Confianza",
+              "titles": [
+                "leccion-06",
+                "leccion-07",
+                "leccion-09"
+              ]
             },
             {
               "folder": "04-autoestima",
-              "title": "Autoestima"
+              "title": "Autoestima",
+              "titles": [
+                "leccion-08"
+              ]
             }
           ]
         },
@@ -74,32 +95,40 @@
               "folder": "01-acercamiento",
               "title": "Acercamiento",
               "titles": [
-                "El primer acercamiento"
+                "El primer acercamiento",
+                "leccion-01"
               ]
             },
             {
               "folder": "02-coqueteo",
               "title": "Coqueteo",
               "titles": [
-                "El arte de coquetear"
+                "El arte de coquetear",
+                "leccion-05",
+                "leccion-03"
               ]
             },
             {
               "folder": "03-senales",
               "title": "Señales",
               "titles": [
-                "Cómo reconocer el interés mutuo"
+                "Cómo reconocer el interés mutuo",
+                "leccion-04"
               ]
             },
             {
               "folder": "04-contacto",
-              "title": "Contacto"
+              "title": "Contacto",
+              "titles": [
+                "contacto-con-acuerdo"
+              ]
             },
             {
               "folder": "05-consentimiento",
               "title": "Consentimiento",
               "titles": [
-                "Consentimiento sin dudas"
+                "Consentimiento sin dudas",
+                "leccion-02"
               ]
             }
           ]
@@ -116,22 +145,31 @@
               "folder": "01-perfil-digital",
               "title": "Perfil digital",
               "titles": [
-                "La primera impresión digital"
+                "La primera impresión digital",
+                "leccion-01",
+                "leccion-05"
               ]
             },
             {
               "folder": "02-conversacion",
-              "title": "Conversación"
+              "title": "Conversación",
+              "titles": [
+                "leccion-02"
+              ]
             },
             {
               "folder": "03-primera-cita",
-              "title": "Primera cita"
+              "title": "Primera cita",
+              "titles": [
+                "primera-cita-en-persona"
+              ]
             },
             {
               "folder": "04-sexting",
               "title": "Sexting",
               "titles": [
-                "Guía esencial de sexting"
+                "Guía esencial de sexting",
+                "leccion-04"
               ]
             }
           ]
@@ -146,15 +184,26 @@
           "lessonPlan": [
             {
               "folder": "01-intimidad",
-              "title": "Intimidad"
+              "title": "Intimidad",
+              "titles": [
+                "leccion-01"
+              ]
             },
             {
               "folder": "02-anticipacion",
-              "title": "Anticipacion"
+              "title": "Anticipación",
+              "titles": [
+                "leccion-02",
+                "leccion-04",
+                "leccion-05"
+              ]
             },
             {
               "folder": "03-comunicacion-sexual",
-              "title": "Comunicación sexual"
+              "title": "Comunicación sexual",
+              "titles": [
+                "leccion-03"
+              ]
             }
           ]
         },
@@ -162,24 +211,36 @@
           "slug": "domina-tus-emociones",
           "title": "Domina tus emociones",
           "topics": [],
-          "desc": "Explora el apego, el rechazo y los límites afectivos.",
+          "desc": "Aprende a expresar lo que necesitas, aceptar una respuesta y conservar tus planes cuando alguien te gusta.",
           "folder": "5-domina-tus-emociones",
           "lessonPlan": [
             {
               "folder": "01-apego",
-              "title": "Apego"
+              "title": "Apego",
+              "titles": [
+                "apego"
+              ]
             },
             {
               "folder": "02-rechazo",
-              "title": "Rechazo"
+              "title": "Rechazo",
+              "titles": [
+                "rechazo"
+              ]
             },
             {
               "folder": "03-idealizacion",
-              "title": "Idealización"
+              "title": "Idealización",
+              "titles": [
+                "idealizacion"
+              ]
             },
             {
               "folder": "04-dependencia-emocional",
-              "title": "Dependencia emocional"
+              "title": "Dependencia emocional",
+              "titles": [
+                "dependencia-emocional"
+              ]
             }
           ]
         },
@@ -198,11 +259,17 @@
             },
             {
               "folder": "02-experiencias",
-              "title": "Experiencias"
+              "title": "Experiencias",
+              "titles": [
+                "leccion-02"
+              ]
             },
             {
               "folder": "03-contenido-complementario",
-              "title": "Contenido complementario"
+              "title": "Contenido complementario",
+              "titles": [
+                "l-psicologia-atraccion"
+              ]
             }
           ]
         }
