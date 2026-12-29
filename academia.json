@@ -245,7 +245,7 @@
           "title": "Conquista con palabras",
           "topics": [],
           "layout": "video-list",
-          "desc": "Aprende a escribir un primer mensaje, hablar de lo que sientes, proponer una cita y cuidar la privacidad de los dos.",
+          "desc": "Aprende a expresar lo que sientes, elegir a quién conocer en una app y pasar del chat a una cita. Practica también cómo cerrar una conversación y cuidar tu privacidad.",
           "folder": "3-conquista-con-palabras",
           "lessonPlan": [
             {
@@ -272,7 +272,11 @@
               ],
               "videos": [
                 "leccion-01-video",
-                "del-perfil-a-una-charla-de-verdad-video"
+                "perfil-con-intencion-video",
+                "elegir-a-quien-conocer-video",
+                "del-perfil-a-una-charla-de-verdad-video",
+                "primer-mensaje-con-historia-video",
+                "expectativas-antes-de-verse-video"
               ]
             },
             {
@@ -286,7 +290,10 @@
                 "como-pedir-una-cita-video",
                 "donde-ir-en-una-primera-cita-video",
                 "consejos-importantes-para-una-cita-video",
-                "como-insistir-sin-ser-pesado-video"
+                "primera-cita-en-persona-app-video",
+                "como-insistir-sin-ser-pesado-video",
+                "decir-y-recibir-un-no-video",
+                "balance-de-tus-citas-video"
               ]
             },
             {
@@ -493,7 +500,7 @@
           "title": "Bonus",
           "cover": "assets/psicologia.jpg",
           "topics": [],
-          "desc": "¿Amistad, sexo casual o noviazgo? Aprende a hablar de lo que quiere cada uno y a cuidar el vínculo que elijan.",
+          "desc": "De la amistad al noviazgo, aclara qué quiere cada uno. Aprende a reparar un acuerdo, pedir una pausa y conversar sobre intimidad sin reproches.",
           "layout": "video-list",
           "folder": "6-bonus",
           "lessonPlan": [
@@ -524,12 +531,20 @@
                 "l-psicologia-atraccion-video",
                 "curso-2",
                 "masterclass-4-actitudes-que-tener-con-cualquier-mujer-video",
-                "curso-7-2"
+                "curso-7-2",
+                "noviazgo-empezar-video",
+                "noviazgo-reparar-la-confianza-video",
+                "noviazgo-pedir-una-pausa-video",
+                "noviazgo-aceptar-diferencias-video",
+                "noviazgo-conexion-video",
+                "noviazgo-ensayo-espejo-video",
+                "noviazgo-dialogo-por-turnos-video",
+                "noviazgo-comunicacion-video"
               ]
             }
           ],
-          "goal": "Aclara qué clase de vínculo quieres y escucha qué espera la otra persona.",
-          "challenge": "Explica qué quieres hoy sin prometer algo que aún no sabes."
+          "goal": "Habla con claridad del vínculo que quieres y aprende a escuchar incluso cuando algo te duele.",
+          "challenge": "Convierte una indirecta en una petición que el otro pueda aceptar, cambiar o rechazar."
         }
       ],
       "courseCategory": "Seducción"
