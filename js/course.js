@@ -341,7 +341,7 @@ function pathFooter(topic) {
  if (!topic.step) return '';
  const next = (STUDY_PLAN[topic.area] || []).find(t=>t.step===topic.step+1 && !hiddenTopic(t));
  return `<section class="path-next">
-  ${topic.challenge?`<h2>Reto práctico</h2><p>${esc(topic.challenge)}</p>`:''}
+  ${topic.challenge?`<p>${esc(topic.challenge)}</p>`:''}
   ${next?`<a class="secondary" href="${esc(topicHref(next))}">Siguiente paso: ${esc(next.title)}</a>`:''}
  </section>`;
 }

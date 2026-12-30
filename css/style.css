@@ -462,3 +462,36 @@ input,textarea {background:#15111d;border-color:#554969}
 .path-goal{margin:6px 0;line-height:1.5;opacity:.85}
 .path-next{margin-top:32px;padding-top:20px;border-top:1px solid currentColor}
 .path-next a{display:inline-block;margin-top:8px;text-decoration:none}
+
+/* Camino por pasos: tarjetas, número de paso, etiquetas y botón */
+.topic-cover {
+ border-color:color-mix(in srgb,var(--accent) 24%,var(--line));
+ background:linear-gradient(145deg,color-mix(in srgb,var(--accent-deep) 62%,var(--panel)) 0%,var(--panel) 58%,color-mix(in srgb,var(--accent) 7%,var(--panel)) 100%);
+}
+@media (hover:hover) {
+ .topic-cover:hover {
+  border-color:color-mix(in srgb,var(--accent) 60%,var(--line));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--accent-deep) 85%,var(--panel)) 0%,var(--panel) 62%,color-mix(in srgb,var(--accent) 12%,var(--panel)) 100%);
+ }
+}
+.path-step {
+ align-self:flex-start;margin:0;padding:6px 14px;border-radius:999px;opacity:1;
+ background:var(--accent);color:var(--bg);font-size:1rem;font-weight:800;line-height:1.2;
+}
+.syllabus-meta {gap:8px}
+.syllabus-meta>span {
+ min-height:34px;gap:7px;padding:6px 13px;border-radius:999px;line-height:1.2;
+ border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));
+ background:linear-gradient(135deg,color-mix(in srgb,var(--accent-deep) 55%,var(--panel)),var(--panel));
+ color:var(--text);font-weight:600;
+}
+.syllabus-meta>span.metric-complete {border-color:color-mix(in srgb,var(--success) 45%,var(--line));color:var(--success)}
+.path-next {border-top-color:var(--line)}
+.path-next a.secondary {
+ display:flex;justify-content:space-between;gap:14px;min-height:58px;margin-top:16px;padding:15px 20px;
+ border-radius:14px;text-align:left;font-size:1.02rem;color:#fff;
+ border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+ background:linear-gradient(120deg,var(--accent-deep),var(--solid));
+}
+.path-next a.secondary::after {content:"→";font-size:1.3rem;line-height:1}
+.path-next a.secondary:hover {border-color:var(--accent);background:linear-gradient(120deg,var(--accent-deep),var(--solid));filter:brightness(1.12)}
