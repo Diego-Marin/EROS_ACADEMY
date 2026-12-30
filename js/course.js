@@ -302,7 +302,7 @@ function coursePage({stage,groups}) {
    <div class="syllabus-meta">
     <span>${groups.length} ${groups.length===1?'tema':'temas'}</span>
     ${lessons?`<span>${lessonIcon()} ${lessons} lecciones</span>`:''}
-    ${stats.t ? studyMeta(stats) : ''}
+    ${stats.t ? `<span>${videoIcon()} ${stats.t} ${stats.t===1?'video':'videos'}</span>` : ''}
    </div>
   </div>
   ${groups.length?topicList(groups):'<p class="empty">El contenido aparecerá cuando se publiquen las lecciones.</p>'}
@@ -326,7 +326,6 @@ function plannedTopicHtml(topic) {
  return `<header class="topic-heading">
   <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
   <p>${topic.plan.units.length} ${topic.plan.units.length===1?'lección':'lecciones'}</p>
-  ${topic.goal?`<p class="path-goal">Paso ${topic.step}. ${esc(topic.goal)}</p>`:''}
  </header>
  <div class="lesson-stack planned-lessons" aria-label="Lecciones del tema">
   <ol class="unit-list">${topic.plan.units.map((unit,index)=>planUnitHtml(unit,String(index+1).padStart(2,'0'))).join('')}</ol>
@@ -336,14 +335,16 @@ function plannedTopicHtml(topic) {
   </section>`:''}
  </div>${pathFooter(topic)}`;
 }
-// Reto del paso y enlace al siguiente. Es una guía: no bloquea nada.
+// Enlaces al paso anterior y al siguiente. Es una guía: no bloquea nada.
 function pathFooter(topic) {
  if (!topic.step) return '';
- const next = (STUDY_PLAN[topic.area] || []).find(t=>t.step===topic.step+1 && !hiddenTopic(t));
- return `<section class="path-next">
-  ${topic.challenge?`<p>${esc(topic.challenge)}</p>`:''}
-  ${next?`<a class="secondary" href="${esc(topicHref(next))}">Siguiente paso: ${esc(next.title)}</a>`:''}
- </section>`;
+ const steps = (STUDY_PLAN[topic.area] || []).filter(t=>!hiddenTopic(t));
+ const prev = steps.find(t=>t.step===topic.step-1);
+ const next = steps.find(t=>t.step===topic.step+1);
+ return `<nav class="path-next" aria-label="Pasos del camino">
+  <a class="secondary path-prev" href="${esc(prev?topicHref(prev):'#s'+topic.area)}">← ${prev?'Anterior':'Temario'}</a>
+  ${next?`<a class="secondary path-forward" href="${esc(topicHref(next))}">Siguiente →</a>`:''}
+ </nav>`;
 }
 
 function topicPage({stage,topic,missingLesson}) {
