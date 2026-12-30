@@ -322,14 +322,15 @@ function planUnitHtml(unit,number='') {
   <div class="unit-material" data-plan-material="${esc(unit.folder)}"><p role="status">Cargando material…</p></div>
  </details></li>`;
 }
+// Sección «Material publicado» desactivada por ahora; cambiar a true para mostrarla.
+const SHOW_PUBLISHED = false;
 function plannedTopicHtml(topic) {
  return `<header class="topic-heading">
   <h1 id="studyTitle" tabindex="-1">${esc(topic.title)}</h1>
-  <p>${topic.plan.units.length} ${topic.plan.units.length===1?'lección':'lecciones'}</p>
  </header>
  <div class="lesson-stack planned-lessons" aria-label="Lecciones del tema">
   <ol class="unit-list">${topic.plan.units.map((unit,index)=>planUnitHtml(unit,String(index+1).padStart(2,'0'))).join('')}</ol>
-  ${topic.plan.published.length?`<section class="published-lessons" aria-labelledby="publishedTitle">
+  ${SHOW_PUBLISHED && topic.plan.published.length?`<section class="published-lessons" aria-labelledby="publishedTitle">
    <h2 id="publishedTitle">Material publicado</h2>
    <ul class="unit-list">${topic.plan.published.map(unit=>planUnitHtml(unit)).join('')}</ul>
   </section>`:''}
