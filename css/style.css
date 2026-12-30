@@ -503,3 +503,42 @@ input,textarea {background:#15111d;border-color:#554969}
  font-size:.8rem;font-weight:650;line-height:1.3;
 }
 @media (max-width:650px) {.unit-meta {margin-top:6px}}
+
+/* Más ancho para el video */
+main {padding:clamp(14px,2vw,28px) clamp(12px,2vw,28px) 74px}
+.topic-view {max-width:1100px}
+.unit-material {padding:clamp(6px,1.2vw,12px)}
+@media (max-width:950px) {
+ main {padding:12px max(10px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+}
+
+/* Subtítulos */
+.pbar .eros-subs {min-width:46px;min-height:40px;padding:0 12px;border:1px solid #5d5072;border-radius:9px;font-weight:800;font-size:.82rem}
+.pbar .eros-subs[aria-pressed="true"] {background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.pbar .eros-subs:disabled {opacity:.4;cursor:default}
+
+/* Encabezado de cada lección */
+.study-unit {border-color:color-mix(in srgb,var(--accent) 16%,var(--line));background:#141019}
+.study-unit summary {min-height:68px;background:linear-gradient(100deg,#17121e,#120e18)}
+.study-unit summary:hover {background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 9%,#17121e),#120e18)}
+.study-unit details[open] summary {border-bottom-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.study-unit .unit-title {display:flex;align-items:center;gap:12px;font-weight:700}
+.study-unit .unit-number {
+ display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;font-size:.82rem;font-weight:800;
+ color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,#141019);
+}
+.study-unit details[open] .unit-number {background:var(--accent);color:var(--bg)}
+.study-unit summary>.ico {box-sizing:content-box;width:16px;height:16px;padding:4px;margin-left:-8px;border-radius:50%;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+/* Tarjetas del temario: fondo más oscuro y degradado más sutil */
+.topic-cover {
+ border-color:color-mix(in srgb,var(--accent) 16%,var(--line));
+ background:linear-gradient(160deg,#0d0a12 0%,#120e18 62%,color-mix(in srgb,var(--accent) 6%,#120e18) 100%);
+}
+@media (hover:hover) {
+ .topic-cover:hover {
+  border-color:color-mix(in srgb,var(--accent) 50%,var(--line));
+  background:linear-gradient(160deg,#100c16 0%,#17121f 62%,color-mix(in srgb,var(--accent) 10%,#17121f) 100%);
+ }
+}
+@media (max-width:650px) {.unit-list:first-child .unit-meta {margin-inline-start:46px}}

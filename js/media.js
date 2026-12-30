@@ -29,6 +29,12 @@ const Media = (() => {
   button.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg>';
   return button;
  }
+ // Preferencia de subtítulos: se recuerda en este navegador.
+ const subsOn = () => { try { return localStorage.getItem('eros-subs') !== 'off' } catch (_) { return true } };
+ const saveSubs = on => { try { localStorage.setItem('eros-subs', on ? 'on' : 'off') } catch (_) {} };
+ function subtitleButton() {
+  return make('button',{type:'button',className:'eros-cinema-button eros-subs',textContent:'CC',ariaLabel:'Subtítulos'});
+ }
  // Drive mantiene el mismo iframe y un tamaño interno estable en ambas vistas.
  function driveVideo(box,src,opts,entry){
   const wrap=make('div',{className:'eros-drive-frame eros-drive-caption-band'});
@@ -60,7 +66,9 @@ const Media = (() => {
   requestAnimationFrame(measure);
 
   const cinema=cinemaButton();
-  const bar=make('div',{className:'pbar'});bar.append(cinema);box.append(bar);
+  const subs=subtitleButton();subs.title='Subtítulos del visor de Drive';
+  subs.onclick=()=>{entry.note.textContent='En el visor de Drive, usa el botón CC dentro del video (aparece si tiene subtítulos).'};
+  const bar=make('div',{className:'pbar'});bar.append(subs,cinema);box.append(bar);
   cinema.onclick=()=>{
    if(entry.close||entry.dead)return;
    const close=make('button',{type:'button',className:'eros-overlay-close',textContent:'✕',ariaLabel:'Cerrar pantalla completa'});
@@ -178,11 +186,11 @@ const Media = (() => {
     const tr = make('track', {
      kind: 'subtitles', srclang: (t.lang || 'und').replaceAll('_', '-'),
      label: t.label || (spanish(t) ? 'Español' : t.lang),
-     src: blob, default: i === preferred
+     src: blob, default: i === preferred && subsOn()
     });
     tr.addEventListener('error', warn, { once: true });
     el.append(tr);
-    if (i === preferred && !Array.from(el.textTracks).some(track => track !== tr.track && track.mode === 'showing')) {
+    if (i === preferred && subsOn() && !Array.from(el.textTracks).some(track => track !== tr.track && track.mode === 'showing')) {
      tr.track.mode = 'showing';
     }
    } catch (e) {
@@ -353,8 +361,20 @@ const Media = (() => {
    } else box.append(el, bar);
    entry.el = el;
    if(tag==='video') {
+    const subs=subtitleButton();
+    const paint=on=>{subs.setAttribute('aria-pressed',String(on));subs.title=on?'Desactivar subtítulos':'Activar subtítulos'};
+    if((asset.tracks||[]).some(t=>/^es(?:[-_]|$)/i.test(t.lang||''))) {
+     paint(subsOn());
+     subs.onclick=()=>{
+      const on=subs.getAttribute('aria-pressed')!=='true';
+      saveSubs(on);paint(on);
+      Array.from(el.textTracks).forEach((t,i)=>t.mode=on&&i===0?'showing':'disabled');
+     };
+     // Los subtítulos de Drive se cargan al reproducir: no forzar el estado mientras no haya pistas.
+     el.textTracks.addEventListener?.('change',()=>{if(el.textTracks.length)paint(Array.from(el.textTracks).some(t=>t.mode==='showing'))});
+    } else {subs.disabled=true;subs.title='Este video no tiene subtítulos'}
     const cinema=cinemaButton();
-    bar.append(cinema);
+    bar.append(subs,cinema);
     cinema.onclick=()=>{
      if(entry.close||entry.dead)return;
      const placeholder=make('div',{className:'eros-cinema-placeholder'});
